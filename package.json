@@ -1,0 +1,37 @@
+{
+  "name": "fireward.ts",
+  "version": "0.0.1",
+  "description": "A TypeScript rewrite of Fireward. A tool to generate Firestore rules and TypeScript types",
+  "license": "MIT",
+  "author": "Matt Oakes <hello@mattoakes.net>",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "format": "oxfmt",
+    "test:types": "tsc",
+    "test:format": "oxfmt --check",
+    "test:lint": "oxlint",
+    "test:unit": "vitest run",
+    "test": "pnpm run \"/^test:.*/\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "oxfmt": "^0.75.0",
+    "oxlint": "^1.90.0",
+    "oxlint-tsgolint": "^7.0.2005",
+    "tsdown": "^0.23.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  }
+}
