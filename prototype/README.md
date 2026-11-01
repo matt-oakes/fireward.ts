@@ -1,10 +1,17 @@
-# Parser spike — PROTOTYPE, throwaway
+# Parser spikes — PROTOTYPE, throwaway
 
-Answers one question for [ticket #3 — Choose the parser technology](https://github.com/matt-oakes/fireward.ts/issues/3): **can a hand-written recursive-descent parser with a designed diagnostics core meet the bar?**
+Answer one question for [ticket #3 — Choose the parser technology](https://github.com/matt-oakes/fireward.ts/issues/3): **which parser technology should Fireward.ts commit to?**
+
+Two spikes, same fixtures, same cases:
+
+- `parser-spike.mjs` — hand-written recursive descent with a diagnostics core (zero dependencies).
+- `chevrotain-spike.mjs` — Chevrotain 13 (the library fallback from the survey).
+
+Side-by-side findings: [`COMPARISON.md`](./COMPARISON.md).
 
 Not production code. Do not merge to `main`. The validated decision (and only that) belongs in the spec.
 
-## Run it
+## Run them
 
 ```sh
 node prototype/parser-spike.mjs            # named cases + whole corpus
@@ -12,9 +19,14 @@ node prototype/parser-spike.mjs --bench    # + 20-run timing on the 74 KB corpus
 node prototype/parser-spike.mjs --file x.ward
 node prototype/parser-spike.mjs --file x.ward --semantic   # include semantic checks
 node prototype/parser-spike.mjs --json --file x.ward
+
+node prototype/chevrotain-spike.mjs        # same cases, Chevrotain
+node prototype/chevrotain-spike.mjs --bench
+node prototype/chevrotain-spike.mjs --file x.ward
+node prototype/chevrotain-spike.mjs --file x.ward --semantic
 ```
 
-No dependencies, no build step. Node 24 runs the `.mjs` directly.
+The hand-written spike has no dependencies and no build step. The Chevrotain spike needs `pnpm install` (chevrotain is a devDependency on this branch). Node 24 runs both `.mjs` files directly.
 
 ## What it demonstrates
 
@@ -35,5 +47,7 @@ No dependencies, no build step. Node 24 runs the `.mjs` directly.
 
 ## Files
 
-- `parser-spike.mjs` — the parser, diagnostics core, renderer, and CLI.
+- `parser-spike.mjs` — the hand-written parser, diagnostics core, renderer, and CLI.
+- `chevrotain-spike.mjs` — the Chevrotain lexer/parser, diagnostics adapter, and CLI.
+- `COMPARISON.md` — the side-by-side findings and recommendation.
 - `fixtures/` — upstream examples and integration wards (MIT, © Bijou Trouvaille), plus the broken/wrapper/quirks cases written for this spike.
