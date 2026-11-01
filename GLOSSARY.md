@@ -1,0 +1,43 @@
+# Fireward.ts
+
+A TypeScript reimplementation of Fireward, the abandoned Haskell compiler that turns `.ward` files into Firestore security rules and matching TypeScript types. Exists to make the compiler maintainable, diagnosable, and extensible.
+
+## Language
+
+**.ward file**:
+The source file the compiler consumes: one file describes a Firestore database's schema and access rules.
+_Avoid_: ward script, rules file, schema file
+
+**ward language**:
+The typed schema-and-permissions language `.ward` files are written in: type definitions, match paths, functions, and allow conditions.
+_Avoid_: fireward syntax, rules language
+
+**rules**:
+The generated Firestore security rules text a `.ward` file compiles to.
+_Avoid_: firestore.rules (when naming the generated output), security rules
+
+**types**:
+The generated TypeScript declarations matching the rules' schema.
+_Avoid_: typings, typings file
+
+## Compatibility
+
+**Compat bar**:
+The standard the rewrite's output must meet: semantic compatibility — same input produces functionally equivalent rules and types; cosmetic output differences are allowed.
+_Avoid_: backwards compatibility (fuzzy), byte-identical output
+
+**Parity oracle**:
+The original Fireward's test suites, ported, that judge whether the rewrite meets the compat bar: the golden unit tests and the behavioral e2e suite.
+_Avoid_: the test suite (ambiguous — the rewrite will have its own tests too)
+
+**Deviation policy**:
+The rule for where the rewrite may differ from the original: CLI footguns and known bugs are fixed loudly; generated-output quirks are preserved.
+_Avoid_: quirk policy, compat exceptions
+
+**Deviation ledger**:
+The spec's documented list of every intentional difference between the original and the rewrite.
+_Avoid_: changelog (that's for releases)
+
+**Full diagnostics**:
+The rewrite's error-handling standard: line/column positions, expected/found messages, and recovery so one run reports multiple errors.
+_Avoid_: better error handling (fuzzy)
