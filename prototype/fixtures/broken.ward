@@ -1,0 +1,17 @@
+rules_version = '2'
+
+type User = {
+  name: { first string, last: string }
+  age?: int
+}
+
+type Count = number
+
+function isLoggedInUser(userId) {
+  return request.auth.uid = userId
+}
+
+match /users/{userId} is User {
+  allow read, write: if true
+  allow create: if 3===4
+}

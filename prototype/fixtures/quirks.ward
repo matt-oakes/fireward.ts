@@ -1,0 +1,29 @@
+rules_version = '2'
+
+type Quirks = {
+  "ハロー・ワールド": string
+  readonly "..-": { "]": float }
+  flags: [string, 'new' | 'verified', string | int, string?]
+  smorgasBoard: "hi" | "bye" | true | 123
+  friends: string[]
+  contact: Phone | Email
+  permissions: map
+  irrelevant: any
+  location: latlng
+  age?: int
+  uid: const string
+  allow create, update: if data.age > 3 && (prev == null || prev.age <= data.age)
+}
+
+type Phone = { number: int, country: int }
+type Email = string
+
+function quirks(a, b) {
+  let x = 3 . 14;
+  let y = - 3.5;
+  return a ? b ? 'x' : 'y' : [1, 2, 3][1] == 2 && { a: 3 }["a"] == 3;
+}
+
+match /stat/{var}/{wild=**} is Quirks {
+  allow read: if exists(/databases/$(database)/documents/$(var)/$(quirks(1, 2)));
+}
