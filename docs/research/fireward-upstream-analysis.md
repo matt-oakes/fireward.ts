@@ -123,7 +123,7 @@ require msg p = Parser q                                 -- also fails with (msg
         res (Left Nothing) = failure (msg, 0, 0)
 ```
 
-**(b) Positions are relative offsets that get _added_ through `>>=`, not absolute source coordinates.** Look at the Monad instance:
+**(b) Positions are relative offsets that get *added* through `>>=`, not absolute source coordinates.** Look at the Monad instance:
 
 ```haskell
 inner (Right (ParserSuccess
@@ -165,7 +165,7 @@ q (Left Nothing) = Left ("Unexpected parser error.")
 with `printLoc l c = "line " ++ show (l+1) ++", column "++show (c+1)`. So the user gets one of:
 
 - `"<message>\n  on line N, column M"` — one hardcoded English string, no source excerpt, no caret, no token shown, no list of what was expected;
-- `Could not parse on\n  on line N, column M` — for any unrecognized leftover input (note the typo: "on\n on"). This is what you get for e.g. writing the Firestore boilerplate yourself, which the README says "is an error to do";
+- `Could not parse on\n  on line N, column M` — for any unrecognized leftover input (note the typo: "on\n  on"). This is what you get for e.g. writing the Firestore boilerplate yourself, which the README says "is an error to do";
 - `Unexpected parser error.` — when nothing matched at all. **No location whatsoever.**
 
 **(e) Error "hints" are a blacklist, not a grammar.** `<clone>/src/ExprParser.hs`:
@@ -182,7 +182,7 @@ So `===` gives `"symbol === not allowed. 0:4"` (test: `ex "3===4"` `shouldBe` `"
 
 **(g) Dead error-handling infrastructure.** The `Warning` record and `parserWarnings` field are threaded through every parser result but **no code ever creates or reads a warning**. `Loc.hs` implements a different location strategy (diff `lines source` against `lines remainder` to find the offending line) and is imported by the generators but never called — an abandoned attempt at proper positions. `Error.hs`'s `Error (Maybe Loc) String` is likewise imported and unused; generators return `Either String String`.
 
-**(h) No precedence table / wrong associativity — invisible only because output is a round-trip.** `binOrExpr` parses one operator then recurses right (`ExprBin op left <$> rightP op`), so all 14 binary ops (`|| && + - * / % == != > < >= <= is in .`) share equal precedence and right-associate; unary ops bind looser than the ternary (`unop`'s operand is a full `unit`, so `!a ? b : c` parses as `!(a ? b : c)`). **This does not corrupt output** because the AST is never evaluated — it is immediately re-printed by `ExprPrinter.printExpr` into a canonical string (see §4), which reproduces the original token order verbatim (just re-spaced). A rewrite that _evaluates_ or pretty-prints differently must replicate the canonical printer instead, or these latent bugs become real.
+**(h) No precedence table / wrong associativity — invisible only because output is a round-trip.** `binOrExpr` parses one operator then recurses right (`ExprBin op left <$> rightP op`), so all 14 binary ops (`|| && + - * / % == != > < >= <= is in .`) share equal precedence and right-associate; unary ops bind looser than the ternary (`unop`'s operand is a full `unit`, so `!a ? b : c` parses as `!(a ? b : c)`). **This does not corrupt output** because the AST is never evaluated — it is immediately re-printed by `ExprPrinter.printExpr` into a canonical string (see §4), which reproduces the original token order verbatim (just re-spaced). A rewrite that *evaluates* or pretty-prints differently must replicate the canonical printer instead, or these latent bugs become real.
 
 **Summary of what makes error handling poor:** single-error abort; positions that are additive deltas (frequently wrong, `failWith` always (0,0)); no recovery; no expected/unexpected token reporting; no source snippets; two degraded catch-all messages ("Unexpected parser error." with no location; "Could not parse on\n on line …"); hardcoded English messages with typos; unused warnings/Loc/Error machinery; and silent swallowing of CLI arg errors (§6).
 
@@ -192,12 +192,12 @@ Sources: `<clone>/src/RuleParser.hs`, `<clone>/src/ExprParser.hs`, `<clone>/read
 
 ### 3.1 Top level (a file is `many _topLevel`, order free, all optional)
 
-| Construct               | Syntax                                                           | Real example                                                                                                                                                                                                                                                                             |
-| ----------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Option variable**     | `IDENT = ("string"                                               | digits) ;?`                                                                                                                                                                                                                                                                              | `rules_version = '2'` (`examples/complete.ward`, `integration/wards/paths.ward`). Any other option var is emitted verbatim into the rules preamble; `rules_version` is auto-added if absent. |
-| **Type definition**     | `type IDENT = typeUnion ;?`                                      | `type Email = string`; `type Name = { first: string, last?: string }` (`examples/simple.ward`)                                                                                                                                                                                           |
+| Construct | Syntax | Real example |
+|---|---|---|
+| **Option variable** | `IDENT = ("string" | digits) ;?` | `rules_version = '2'` (`examples/complete.ward`, `integration/wards/paths.ward`). Any other option var is emitted verbatim into the rules preamble; `rules_version` is auto-added if absent. |
+| **Type definition** | `type IDENT = typeUnion ;?` | `type Email = string`; `type Name = { first: string, last?: string }` (`examples/simple.ward`) |
 | **Function definition** | `function IDENT(params) { (let IDENT = expr)* return? expr ;? }` | `function isLoggedInUser(userId) { let a = request.auth; return a!=null && a.uid == userId; }` (readme). Params comma-separated; `return` optional; body is exactly one expression; `let` bindings become `let x = …;` lines in output. One-liner form: `function q(a) { return 'qq' }`. |
-| **Path (match) block**  | `match /? pathPart (/ pathPart)* (is typeUnion)? { pathBody* }`  | `match /users/{id} is User { … }`. Leading `/` optional; `is` clause optional; can be inline: `match /c/{x} is {test: string}`.                                                                                                                                                          |
+| **Path (match) block** | `match /? pathPart (/ pathPart)* (is typeUnion)? { pathBody* }` | `match /users/{id} is User { … }`. Leading `/` optional; `is` clause optional; can be inline: `match /c/{x} is {test: string}`. |
 
 ### 3.2 Path parts (`RuleParser._pathParts`)
 
@@ -231,7 +231,7 @@ validation  := "allow" wmethod ("," wmethod)* ":" "if"? expr   ; wmethod ∈ {cr
 - **Field names**: bare identifiers, or **quoted strings** for Unicode/odd names — `"ハロー・ワールド": string`, `"abc": { readonly "..-": { "]": float } }` (`integration/wards/primitiveTypes.ward`). Quoted names are validated: no `/`, not all-dots, not `__*__`.
 - **`?` optional fields**: `age?: int` — distinct from `null` (readme note).
 - **`readonly`** (new) / **`const`** (legacy) — write-once; now also works on nested objects via Firestore `MapDiff` (`data.diff(prev).changedKeys().size() == 0`).
-- **Validations**: at the _end_ of any (inline) type def, using implicit `data` (incoming) and `prev` (stored) for that type; `write` = create+update+delete shorthand; multiple validations AND-combine. Real example (`integration/wards/validations.ward`):
+- **Validations**: at the *end* of any (inline) type def, using implicit `data` (incoming) and `prev` (stored) for that type; `write` = create+update+delete shorthand; multiple validations AND-combine. Real example (`integration/wards/validations.ward`):
 
 ```
 type Pilot = {
@@ -253,13 +253,13 @@ Real complex type (readme "Complete Example" = `examples/complete.ward`): inline
 - **Ternary**: `a ? b : c`, nested (`a ? b ? c : d : e`).
 - **Indexing / ranges**: `x[4]`, `a.b.c(hello)[a.b || !c.d + 5]`, `[1,2,3][1]`, range `x[4:7]`, `x[f(a.b):g(p(n + 7))]`.
 - **Function/method calls**: any (dotted) name, arbitrary args — `exists(/test/$(a)/$(b())/$(b(a)))`, `get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admin == true`, `name.matches('test')`, `x.matches('^he..o')`, `data().keys().hasAll(['a', 'b', 'c'])`, `request.resource.data.size() == 2`, `.length()`-style calls are just generic calls (there is no built-in function table — calls are passed through verbatim). Args can themselves be full expressions or **path literals**.
-- **Path literals**: `/docs/$(abc)/123` — literal segments `[A-Za-z0-9_-]+` interleaved with `$(expr)` interpolations, e.g. `exists(/databases/$(database)/documents/$(x)/$(q(x)))` (`integration/wards/paths.ward`). Parens around the path are accepted but not required (code comment: _"Do not enforce parens; let firebase complain"_).
+- **Path literals**: `/docs/$(abc)/123` — literal segments `[A-Za-z0-9_-]+` interleaved with `$(expr)` interpolations, e.g. `exists(/databases/$(database)/documents/$(x)/$(q(x)))` (`integration/wards/paths.ward`). Parens around the path are accepted but not required (code comment: *"Do not enforce parens; let firebase complain"*).
 - **Comments**: `//` line comments only (no block comments), anywhere whitespace is allowed (handled inside the `space` combinator).
 - **Forbidden tokens**: `# ~ === ++ -- **` → explicit "symbol X not allowed." errors.
 - **Statements**: a trailing `;` after an expression is consumed; `;` inside strings is fine (`x=="123;"`).
-- **Not supported** (roadmap/README): file imports, type intersections, generic types, multi-expression function bodies, `get`/`list`-only conditions inside _type validations_ (write methods only there), hand-written `service cloud.firestore` wrapper.
+- **Not supported** (roadmap/README): file imports, type intersections, generic types, multi-expression function bodies, `get`/`list`-only conditions inside *type validations* (write methods only there), hand-written `service cloud.firestore` wrapper.
 
-**Canonicalization warning for a rewrite:** every expression is parsed and re-printed by `ExprPrinter` (`1<3 && true` → `1 < 3 && true`; `{ a: 3 }` → `{ "a": 3 }`; `x[4 : 7]` → `x[4:7]`; `.`-chained calls printed without spaces). The AST is stored _as strings_ in `FuncDef`, `PathDirective`, and `ValidationExpr`. Byte-identical output requires replicating this printer exactly.
+**Canonicalization warning for a rewrite:** every expression is parsed and re-printed by `ExprPrinter` (`1<3 && true` → `1 < 3 && true`; `{ a: 3 }` → `{ "a": 3 }`; `x[4 : 7]` → `x[4:7]`; `.`-chained calls printed without spaces). The AST is stored *as strings* in `FuncDef`, `PathDirective`, and `ValidationExpr`. Byte-identical output requires replicating this printer exactly.
 
 ## 4. Outputs and how the generators work
 
@@ -278,7 +278,6 @@ service cloud.firestore {
 ```
 
 Emission rules:
-
 - `type X = …` → **`function is____X(data, prev) { return …; }`** — the odd `is____` prefix is deliberate namespace-avoidance (roadmap item "Namespace validation functions … Done: now: `is____X`"). Body is an `||`-chain over the type union, each branch being recursive `refCheck`/`defCheck`/`fieldCheck` code:
   - object checks: `data.keys().hasAll([<required>])` + `data.keys().hasOnly([<all>])`;
   - primitive checks: `data['a'] is string`; `float` → `(x is float || x is int)`; `null` → `x == null`; `any` → `true`; `latlng`/`timestamp`/`list`/`map`/`bool` → `x is T`;
@@ -330,7 +329,7 @@ export type FirewardTypes = FirewardInput | FirewardOutput;
 then, **only for `type` declarations** (functions/matches/option vars are ignored):
 
 ```ts
-export type Name<Types extends FirewardTypes = FirewardTypes> = { first: string; last?: string };
+export type Name<Types extends FirewardTypes = FirewardTypes> = { first: string; last?: string }
 ```
 
 Mapping (`natives` table): `int`/`float` → `Types['number']` (the IO-generics feature), `timestamp` → `Types['timestamp']`, `latlng` → `WardGeoPoint`, `bool` → `boolean`, `map` → `Record<string, unknown>`, `null` → `null`, `any` → `any`, `string` → `string`; user type names → `Name<Types>`; `T[]` → `T[]`; tuple → `[A, B?]` (optional elements via `?` or `(A|B)?`); grouped → `(A | B)`; literals preserved. Full real samples: `<clone>/integration/wards/simple.ts`, `<clone>/integration/wards/primitiveTypes.ts`, `<clone>/integration/wards/arraysAndTuples.ts` (see quoted content above for tuple output).
@@ -339,7 +338,7 @@ Errors: parse error → `Left (msg ++ "\n  on line L, column C")`; leftover inpu
 
 ### 4.3 Dead/vestigial generator code
 
-`<clone>/src/RulePrinter.hs` (module `RuleGeneratorX`) is an **older copy of the rule generator** — it emits `isName`/`isUser`/`is__PathType` naming and `data.size() >= n && <= m` bounds checks, exactly matching the stale `<clone>/integration/default.rules`. Nothing imports it. `LogicPrinter.hs` (smart boolean-expression pretty printer with `&&`/`||` grouping) is exposed and unit-tested but unused by the active generators. This matters for a rewrite: the _active_ behavior is `RuleGenerator.hs` + `TSGenerator.hs` only.
+`<clone>/src/RulePrinter.hs` (module `RuleGeneratorX`) is an **older copy of the rule generator** — it emits `isName`/`isUser`/`is__PathType` naming and `data.size() >= n && <= m` bounds checks, exactly matching the stale `<clone>/integration/default.rules`. Nothing imports it. `LogicPrinter.hs` (smart boolean-expression pretty printer with `&&`/`||` grouping) is exposed and unit-tested but unused by the active generators. This matters for a rewrite: the *active* behavior is `RuleGenerator.hs` + `TSGenerator.hs` only.
 
 ## 5. Testing
 
@@ -347,29 +346,29 @@ Errors: parse error → `Left (msg ++ "\n  on line L, column C")`; leftover inpu
 
 Driver: `<clone>/test/Spec.hs` = `{-# OPTIONS_GHC -F -pgmF hspec-discover #-}`. Files & approximate `it` counts (all verified against fetched source):
 
-| File                        | ~its     | What it asserts                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test/ParserSpec.hs`        | 24       | combinator primitives: getc/sat/char/digit/`<                                                                                                                                                                                                                                                                                                                     | >`/some/many/optional'/token/symbol/grouped/whileNot/charIn/enum/somewith/`require` failure semantics & positions |
-| `test/ExprParserSpec.hs`    | 53       | every expression form; round-trips `parse→printExpr` and compares **exact strings** (`"1                                                                                                                                                                                                                                                                          |                                                                                                                   | 2 && 3"`, `"hello.map({ \"a\": { \"bac\": a.b.c() } })[123:123]"`); error cases assert exact message+position (`"symbol === not allowed. 0:4"`, `"list missing closing bracket `]` 0:12"`) |
-| `test/RuleParserSpec.hs`    | 58       | full .ward grammar: types/fields/paths/functions/opts; **AST equality** on parsed records; error cases assert exact `(message, line, col)` triples; escape/regex/semicolon edge cases                                                                                                                                                                             |
-| `test/RuleGeneratorSpec.hs` | 27       | **golden exact-output tests**: full generated rules text incl. every newline/indent (`g "match /x {}"` `shouldBe` `r "match /x {\n  \n}"`); readonly/const, tuples, literals, validations, wrapper; a fixture golden pair (`test/fixtures/indent.ward` vs `test/fixtures/indent.rules`); plus a smoke test that `examples/smoke-test.ward` compiles without error |
-| `test/TSGeneratorSpec.hs`   | 8        | exact generated TS strings incl. the stdTypes preamble; comments-eating; tuple/grouped/generic mappings                                                                                                                                                                                                                                                           |
-| `test/LocSpec.hs`           | 6        | the (unused) Loc diffing logic                                                                                                                                                                                                                                                                                                                                    |
-| `test/LogicPrinterSpec.hs`  | 2        | the (unused) logic pretty printer                                                                                                                                                                                                                                                                                                                                 |
-| `test/RuleLangSpec.hs`      | 1        | one CodePrinter indentation check                                                                                                                                                                                                                                                                                                                                 |
-| `test/OptionParserSpec.hs`  | 1        | placeholder (`1 \`shouldBe\` 1`)                                                                                                                                                                                                                                                                                                                                  |
-| **Total**                   | **~180** |                                                                                                                                                                                                                                                                                                                                                                   |
+| File | ~its | What it asserts |
+|---|---|---|
+| `test/ParserSpec.hs` | 24 | combinator primitives: getc/sat/char/digit/`<|>`/some/many/optional'/token/symbol/grouped/whileNot/charIn/enum/somewith/`require` failure semantics & positions |
+| `test/ExprParserSpec.hs` | 53 | every expression form; round-trips `parse→printExpr` and compares **exact strings** (`"1 || 2 && 3"`, `"hello.map({ \"a\": { \"bac\": a.b.c() } })[123:123]"`); error cases assert exact message+position (`"symbol === not allowed. 0:4"`, `"list missing closing bracket `]` 0:12"`) |
+| `test/RuleParserSpec.hs` | 58 | full .ward grammar: types/fields/paths/functions/opts; **AST equality** on parsed records; error cases assert exact `(message, line, col)` triples; escape/regex/semicolon edge cases |
+| `test/RuleGeneratorSpec.hs` | 27 | **golden exact-output tests**: full generated rules text incl. every newline/indent (`g "match /x {}"` `shouldBe` `r "match /x {\n  \n}"`); readonly/const, tuples, literals, validations, wrapper; a fixture golden pair (`test/fixtures/indent.ward` vs `test/fixtures/indent.rules`); plus a smoke test that `examples/smoke-test.ward` compiles without error |
+| `test/TSGeneratorSpec.hs` | 8 | exact generated TS strings incl. the stdTypes preamble; comments-eating; tuple/grouped/generic mappings |
+| `test/LocSpec.hs` | 6 | the (unused) Loc diffing logic |
+| `test/LogicPrinterSpec.hs` | 2 | the (unused) logic pretty printer |
+| `test/RuleLangSpec.hs` | 1 | one CodePrinter indentation check |
+| `test/OptionParserSpec.hs` | 1 | placeholder (`1 \`shouldBe\` 1`) |
+| **Total** | **~180** | |
 
 ### 5.2 Integration / e2e suite (`<clone>/integration/`, TypeScript + Mocha + Firestore emulator)
 
 - 9 specs: `arraysAndTuples.spec.ts` (6 its), `const.spec.ts` (14), `expressions.spec.ts` (7), `logic.spec.ts` (5), `optionalTypes.spec.ts` (7), `paths.spec.ts` (3), `primitiveTypes.spec.ts` (12), `simple.spec.ts` (4), `validations.spec.ts` (6) — **~64 its total**.
 - Mechanism (`integration/util/rules.ts`): shell out to the **stack-built binary** (`stack path --dist-dir` + `/build/fireward/fireward`) with `-i wards/<name>.ward` and `-l typescript`; regenerate & write `wards/<name>.ts` if changed (so the committed `wards/*.ts` are effectively **golden snapshots of the TS generator**); return the rules string. Specs then `firebaseTesting.initializeTestEnvironment({projectId, firestore: {rules}})` and assert `assertSucceeds` / `assertFails` on real Firestore reads/writes, constructing document payloads **typed by the generated TS types** (so the TS output is compile-checked too). Run via `firebase emulators:exec "ts-mocha 'test/**/*.spec.ts' …"`.
-- What they assert: _behavior_ (allow/deny), not exact rule text. Covers: optional fields, extra-property rejection, const/readonly semantics (incl. maps and optional-absent), tuple length bounds, literal-type enforcement, `any`, timestamps/GeoPoint round-trips, quoted/Unicode keys, `exists()` paths with `$(...)` interpolation, `let`-binding functions, type validations with `data`/`prev`, missing-method defaults.
+- What they assert: *behavior* (allow/deny), not exact rule text. Covers: optional fields, extra-property rejection, const/readonly semantics (incl. maps and optional-absent), tuple length bounds, literal-type enforcement, `any`, timestamps/GeoPoint round-trips, quoted/Unicode keys, `exists()` paths with `$(...)` interpolation, `let`-binding functions, type validations with `data`/`prev`, missing-method defaults.
 
 ### 5.3 Reuse for a TypeScript rewrite — direct answer
 
-- The **e2e suite is already JS/TS and is reusable nearly as-is**. The only hard-wired coupling is `execPath` in `integration/util/rules.ts` (points at the stack dist binary) — point it at the new binary/package. Assertions are behavioral (`assertSucceeds/assertFails`), so they validate _equivalent_ output, not byte-identical rules. Caveat: pinned old deps (`@firebase/rules-unit-testing@2.0.1`, `firebase@9.1.3`, `firebase-tools@9.20.0`, `mocha@^6`, `ts-mocha@8`, `typescript@^3.7.0-beta`) — the 10 open dependabot PRs are all bumps against this lockfile.
-- The **unit suite is Haskell, not JS** — it cannot run as-is, but it is almost entirely _golden-string tests_: each `it` is mechanically translatable to `expect(compile(input)).toBe(expected)` (or `.toEqual(ast)` for the parser specs). The expected strings (including exact indentation) are inline in `RuleGeneratorSpec.hs`/`TSGeneratorSpec.hs`, and `integration/wards/*.ts` + `test/fixtures/indent.rules` are ready-made snapshot fixtures. Porting cost is transcription, not redesign — but note the tests encode the **canonical expression printer** (`1 < 3 && true`) and the quirky `is____X` naming, so "equivalent output" decisions (keep or break byte-compatibility) must be made up front.
+- The **e2e suite is already JS/TS and is reusable nearly as-is**. The only hard-wired coupling is `execPath` in `integration/util/rules.ts` (points at the stack dist binary) — point it at the new binary/package. Assertions are behavioral (`assertSucceeds/assertFails`), so they validate *equivalent* output, not byte-identical rules. Caveat: pinned old deps (`@firebase/rules-unit-testing@2.0.1`, `firebase@9.1.3`, `firebase-tools@9.20.0`, `mocha@^6`, `ts-mocha@8`, `typescript@^3.7.0-beta`) — the 10 open dependabot PRs are all bumps against this lockfile.
+- The **unit suite is Haskell, not JS** — it cannot run as-is, but it is almost entirely *golden-string tests*: each `it` is mechanically translatable to `expect(compile(input)).toBe(expected)` (or `.toEqual(ast)` for the parser specs). The expected strings (including exact indentation) are inline in `RuleGeneratorSpec.hs`/`TSGeneratorSpec.hs`, and `integration/wards/*.ts` + `test/fixtures/indent.rules` are ready-made snapshot fixtures. Porting cost is transcription, not redesign — but note the tests encode the **canonical expression printer** (`1 < 3 && true`) and the quirky `is____X` naming, so "equivalent output" decisions (keep or break byte-compatibility) must be made up front.
 
 ## 6. CLI
 
@@ -400,7 +399,7 @@ fireward
 ## 8. Project status
 
 - **Repo**: `bijoutrouvaille/fireward` — **not archived** (issues/PRs/discussions enabled), MIT, 235 stars, 3 forks, 4 subscribers. Created 2019-04-09.
-- **Last commit**: 2023-04-10, "Create SECURITY.md" (GitHub web UI — boilerplate; not code). Last _code_ commits: 2021-10-20/21 ("upgrade e2e tests to node 14 + latest firebase", "mark io types complete in roadmap"). `pushed_at: 2023-04-10`.
+- **Last commit**: 2023-04-10, "Create SECURITY.md" (GitHub web UI — boilerplate; not code). Last *code* commits: 2021-10-20/21 ("upgrade e2e tests to node 14 + latest firebase", "mark io types complete in roadmap"). `pushed_at: 2023-04-10`.
 - **Releases**: latest **2.0.19** (2021-10-20); prior 2.0.15–2.0.18 were release-workflow fixes; 2.0.0 betas Oct 2020 introduced IO generics; 1.6.0 (Aug 2020) introduced ternary ops, `readonly`, quoted props, rules-v2 requirement, `number` ban.
 - **npm** (registry API): latest **2.0.19**, published **2021-10-20** (~5 years ago), **35 versions**, weekly downloads **~154–179** (npm page: 154; API last-week: 179), 0 dependencies, 1 dependent. Name `fireward`, bin `index.js`.
 - **Open issues (7)** — none triaged in years:
@@ -412,7 +411,7 @@ fireward
 ## 9. Anything else notable
 
 - `examples/smoke-test.ward` (74 KB) is a compatibility corpus: real-world rules lifted from OSS projects (sage-team-cheezit, doocrate, noxbox, hirelings, biblo, racerunner, blockframes) with `// DONE uncomment` markers; used by `make smoke-test` (parse-only) and a unit test asserting it compiles without error. Great extra fixture source for a rewrite.
-- **Stale golden file**: `<clone>/integration/default.rules` is output from an _older_ generator (`isName`/`isUser`/`is__PathType`, `data.size()` bounds) — it does not match current output; don't use it as a target.
+- **Stale golden file**: `<clone>/integration/default.rules` is output from an *older* generator (`isName`/`isUser`/`is__PathType`, `data.size()` bounds) — it does not match current output; don't use it as a target.
 - **Architecture quirk that matters for reimplementation**: expressions never live in the final AST as trees — `RuleParser` calls `ExprParser.expr` then immediately `ExprPrinter.printExpr`, storing canonical strings (`FuncDef.body`, `PathDirective` condition, `ValidationExpr` body are all `String`). So "the compiler" for conditions is really parse→normalize→re-print.
 - **Naming weirdness to preserve or deliberately change**: type-check functions are `is____X` (four underscores) and path-local ones `is______PathType` (six — `is____` + `__PathType`); tests and e2e wards encode these names.
 - **Float parsing accepts `- 3.5`** (whitespace after unary minus) — `optional space` inside `_float`/`num`; symbol-based `.` even allows `3 . 14` as 3.14.

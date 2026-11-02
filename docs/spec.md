@@ -1049,7 +1049,7 @@ Build in vertical slices. Each slice is test-first: write or port the failing te
 
 Use `concurrency` with `cancel-in-progress: true`. Permissions: `contents: read`.
 
-**Formatting scope:** `oxfmt` ignores `.agents/` (vendored skill docs). `pnpm format` covers `src/`, `test/`, `docs/`, and root config/docs. Run it once in slice 1 so `test:format` is green before CI is enabled.
+**Formatting scope:** `oxfmt` ignores `.agents/` (vendored skill docs) and `docs/research/` (reference material whose tables contain code spans with `|`). `pnpm format` covers `src/`, `test/`, `docs/adr/`, `docs/spec.md`, `docs/deviations.md`, and root config/docs. Run it once in slice 1 so `test:format` is green before CI is enabled.
 
 ### 10.2 Release
 
