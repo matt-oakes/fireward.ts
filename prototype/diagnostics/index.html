@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fireward.ts diagnostics — prototype</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2129;
+    --border: #30363d;
+    --text: #e6edf3;
+    --dim: #8b949e;
+    --err: #ff7b72;
+    --warn: #e3b341;
+    --loc: #79c0ff;
+    --help: #7ee787;
+    --accent: #a371f7;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.55;
+    padding: 28px 28px 110px;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; }
+  header { margin-bottom: 18px; }
+  .prototype-banner {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0 0 6px; font-weight: 650; }
+  .subtitle { color: var(--dim); max-width: 90ch; margin: 0; }
+  .subtitle code { color: var(--text); }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 12px;
+  }
+  .case-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--panel-2); border-color: #484f58; }
+  button.selected { background: #1f6feb22; border-color: #1f6feb; color: #cae8ff; }
+  .spacer { flex: 1; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12px; user-select: none; }
+  .toggle input { accent-color: var(--accent); }
+  .panes {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+  @media (max-width: 1000px) { .panes { grid-template-columns: 1fr; } }
+  .pane {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pane-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--dim);
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    background: var(--panel-2);
+  }
+  .pane-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+  .pane-title .dot.red { background: #ff5f56; }
+  .pane-title .dot.yellow { background: #ffbd2e; }
+  .pane-title .dot.green { background: #27c93f; }
+  .pane-title .grow { flex: 1; }
+  pre {
+    margin: 0;
+    padding: 12px 14px;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+  #source { padding: 10px 0; }
+  .code-line { display: flex; white-space: pre; min-height: 1.55em; }
+  .code-line .ln {
+    flex: 0 0 auto;
+    width: 4.5ch;
+    padding-right: 1.2ch;
+    text-align: right;
+    color: #484f58;
+    user-select: none;
+  }
+  .code-line .code { white-space: pre; }
+  mark.err { background: #ff7b7222; color: #ffb3ad; border-bottom: 1px solid var(--err); }
+  mark.warn { background: #e3b34122; color: #f0d27a; border-bottom: 1px solid var(--warn); }
+  #terminal { min-height: 320px; white-space: pre; }
+  .err { color: var(--err); }
+  .warn { color: var(--warn); }
+  .loc { color: var(--loc); }
+  .help { color: var(--help); }
+  .dim { color: var(--dim); }
+  .bold { font-weight: 700; }
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 12px;
+    border-top: 1px solid var(--border);
+    color: var(--dim);
+    font-size: 11.5px;
+    background: var(--panel-2);
+  }
+  .badge {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 8px;
+    color: var(--text);
+  }
+  .badge.err { border-color: #ff7b7266; color: var(--err); }
+  .badge.warn { border-color: #e3b34166; color: var(--warn); }
+  .data-pane {
+    margin-top: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .data-body { padding: 12px 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid #21262d; }
+  th { color: var(--dim); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  td code { color: var(--text); }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--dim); font-size: 12px; }
+  details pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
+  .notes {
+    margin-top: 14px;
+    border: 1px dashed #3d444d;
+    border-radius: 10px;
+    padding: 14px 16px;
+    color: var(--dim);
+  }
+  .notes h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text); margin: 0 0 8px; }
+  .notes ul { margin: 0; padding-left: 18px; }
+  .notes li { margin: 4px 0; }
+  .notes code { color: var(--text); }
+  #switcher {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #21262d;
+    border: 1px solid #484f58;
+    border-radius: 999px;
+    padding: 4px;
+    box-shadow: 0 8px 30px #00000066;
+    z-index: 100;
+    user-select: none;
+  }
+  #switcher button {
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1;
+    padding: 7px 10px;
+    border-radius: 999px;
+  }
+  #switcher button:hover { background: #30363d; }
+  #variant-label {
+    min-width: 190px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text);
+    padding: 0 6px;
+  }
+  #variant-label .key { color: var(--accent); font-weight: 700; }
+  .no-color .err, .no-color .warn, .no-color .loc, .no-color .help, .no-color .dim, .no-color .bold,
+  .no-color mark.err, .no-color mark.warn { color: inherit !important; }
+  .no-color mark.err, .no-color mark.warn { background: #ffffff14; border-bottom-color: #ffffff44; }
+  .no-color .badge.err, .no-color .badge.warn { color: inherit; }
+  .kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="prototype-banner">Prototype · throwaway</div>
+    <h1>What does a broken <code>.ward</code> file look like?</h1>
+    <p class="subtitle">
+      Ticket <a href="https://github.com/matt-oakes/fireward.ts/issues/4" style="color:var(--loc)">Design the error diagnostics experience</a>.
+      Three structurally different renderings of the same structured diagnostics. Flip variants with
+      <span class="kbd">←</span> <span class="kbd">→</span> or the bar at the bottom. Pick a case above.
+      Nothing here is production code.
+    </p>
+  </header>
+
+  <div class="controls">
+    <div class="case-tabs" id="case-tabs"></div>
+    <div class="spacer"></div>
+    <label class="toggle"><input type="checkbox" id="color-toggle" checked> ANSI colour</label>
+    <button id="copy-btn" title="Copy the plain stderr text">Copy stderr</button>
+  </div>
+
+  <div class="panes">
+    <section class="pane">
+      <div class="pane-title"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span><span class="grow"></span>source</div>
+      <pre id="source"></pre>
+    </section>
+    <section class="pane">
+      <div class="pane-title"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span><span class="grow"></span>stderr</div>
+      <pre id="terminal"></pre>
+      <div class="status" id="status"></div>
+    </section>
+  </div>
+
+  <section class="data-pane">
+    <div class="pane-title">diagnostic data <span class="grow"></span><span class="dim">the structured contract behind every variant</span></div>
+    <div class="data-body">
+      <table>
+        <thead><tr><th>severity</th><th>code</th><th>location</th><th>message</th><th>label</th></tr></thead>
+        <tbody id="data-rows"></tbody>
+      </table>
+      <details>
+        <summary>JSON (what a future LSP / <code>--json</code> mode would carry)</summary>
+        <pre id="json"></pre>
+      </details>
+    </div>
+  </section>
+
+  <section class="notes">
+    <h2>What to react to</h2>
+    <ul>
+      <li><strong>Presentation:</strong> A is a rustc-style frame; B is a compact, CI-friendly list; C is prose-first. Which reads best, and is the winner the default (with the others as modes) or the only one?</li>
+      <li><strong>Warning tier:</strong> is a first-class <code>warning</code> severity worth it? The mockups use deprecated <code>T[n]</code> and legacy <code>const</code> as candidates.</li>
+      <li><strong>Codes:</strong> stable <code>FW102</code>-style codes, or no codes at all?</li>
+      <li><strong>Read+write scope:</strong> the error is mocked on a typed path only. Should it fire on every <code>allow read, write</code>, even untyped ones that are valid Firestore?</li>
+      <li><strong>Missing from the frames:</strong> context lines, enclosing type/field path, docs links, a machine-readable mode, colour rules.</li>
+    </ul>
+  </section>
+</div>
+
+<div id="switcher" role="toolbar" aria-label="Prototype variant">
+  <button id="prev" aria-label="Previous variant">←</button>
+  <span id="variant-label"></span>
+  <button id="next" aria-label="Next variant">→</button>
+</div>
+
+<script>
+'use strict';
+
+// ---------------------------------------------------------------------------
+// The data model the prototype is really arguing about.
+// A diagnostic is structured; every renderer is a view over this array.
+// Spans are absolute offsets into the source (JS string indices). Line/column
+// are computed at render time, never accumulated.
+// ---------------------------------------------------------------------------
+
+const CASES = [
+  {
+    id: 'missing-equals',
+    label: 'Missing `=`',
+    file: 'missing-equals.ward',
+    exit: 1,
+    output: 'none',
+    source: `type User {
+  name: string
+  age?: int
+}
+
+match /users/{id} is User {
+  allow read: true;
+}
+`,
+    diagnostics: [
+      {
+        code: 'FW102',
+        severity: 'error',
+        message: 'expected `=` after type name',
+        expected: ['='],
+        found: '{',
+        span: { find: '{' },
+        label: 'found `{`',
+        help: ['type declarations look like `type User = { ... }`'],
+        narrative: 'I expected an `=` after the type name `User`, but I found `{`.',
+      },
+    ],
+  },
+  {
+    id: 'forbidden-symbol',
+    label: 'Forbidden `===`',
+    file: 'forbidden-symbol.ward',
+    exit: 1,
+    output: 'none',
+    source: `match /posts/{postId} {
+  allow read: if request.auth.uid === resource.data.authorId;
+  allow write: if request.auth != null;
+}
+`,
+    diagnostics: [
+      {
+        code: 'FW201',
+        severity: 'error',
+        message: '`===` is not allowed in .ward expressions',
+        found: '===',
+        span: { find: '===' },
+        label: 'use `==` instead',
+        help: ['Firestore rules have no strict-equality operator; `==` is the equality test'],
+        narrative: "`===` isn't allowed in .ward expressions. Use `==` instead.",
+      },
+    ],
+  },
+  {
+    id: 'wrapper',
+    label: 'Hand-written wrapper',
+    file: 'wrapper.ward',
+    exit: 1,
+    output: 'none',
+    source: `service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{id} {
+      allow read: true;
+    }
+  }
+}
+`,
+    diagnostics: [
+      {
+        code: 'FW202',
+        severity: 'error',
+        message: 'expected a top-level declaration',
+        expected: ['type', 'function', 'match', 'NAME = ...'],
+        found: 'service',
+        span: { find: 'service cloud.firestore' },
+        label: 'found `service`; Fireward adds this wrapper for you',
+        help: [
+          "a .ward file contains only `type`, `function`, and `match` declarations, plus option assignments like `rules_version = '2'`",
+          'the generated rules already include the `service cloud.firestore` and `/databases/{database}/documents` wrappers',
+        ],
+        narrative: 'I expected a top-level declaration, but I found `service`. Fireward adds the `service cloud.firestore` wrapper to the generated rules for you, so remove it from the .ward file.',
+      },
+    ],
+  },
+  {
+    id: 'read-write',
+    label: 'Read+write on typed path',
+    file: 'read-write.ward',
+    exit: 1,
+    output: 'none',
+    source: `type User = {
+  name: string
+}
+
+match /users/{id} is User {
+  allow read, write: true;
+}
+`,
+    diagnostics: [
+      {
+        code: 'FW203',
+        severity: 'error',
+        message: '`read` and `write` cannot share one `allow` directive on a typed path',
+        found: 'read, write',
+        span: { find: 'read, write' },
+        label: 'split into separate directives',
+        help: [
+          'write `allow read: ...;` and `allow write: ...;` on separate lines',
+          "Fireward adds the path type check to write directives; it can't run on a read (upstream issue #37)",
+        ],
+        narrative: "`read` and `write` share one `allow` directive on a typed path. Fireward adds the path type check to write directives, and that check can't run on a read (upstream issue #37). Split them into `allow read: ...;` and `allow write: ...;`.",
+      },
+    ],
+  },
+  {
+    id: 'nested-typo',
+    label: 'Typo deep in a type',
+    file: 'nested-typo.ward',
+    exit: 1,
+    output: 'none',
+    source: `type User = {
+  profile: {
+    contact: {
+      email: string
+      phone?: int
+    }
+    name string
+  }
+}
+
+match /users/{id} is User {
+  allow read: true;
+}
+`,
+    diagnostics: [
+      {
+        code: 'FW101',
+        severity: 'error',
+        message: 'expected `:` after field name',
+        expected: [':'],
+        found: 'string',
+        span: { after: 'name ', find: 'string' },
+        label: 'found `string`',
+        context: 'in type `User` › field `profile`',
+        help: ['fields look like `name: string` or `name?: string`'],
+        narrative: 'Deep inside `User.profile`, I expected a `:` after the field name `name`, but I found `string`.',
+      },
+    ],
+  },
+  {
+    id: 'many-errors',
+    label: 'Many errors + warning',
+    file: 'many-errors.ward',
+    exit: 1,
+    output: 'none',
+    source: `rules_version = '2'
+
+type User {
+  name: string
+  age?: int
+}
+
+type Legacy = {
+  tags: string[3]
+}
+
+match /users/{id} is User {
+  allow read, write: true;
+  allow read: if request.auth.uid === resource.data.ownerId;
+}
+`,
+    diagnostics: [
+      {
+        code: 'FW102',
+        severity: 'error',
+        message: 'expected `=` after type name',
+        expected: ['='],
+        found: '{',
+        span: { find: '{' },
+        label: 'found `{`',
+        help: ['type declarations look like `type User = { ... }`'],
+        narrative: 'I expected an `=` after the type name `User`, but I found `{`.',
+      },
+      {
+        code: 'FW301',
+        severity: 'warning',
+        message: '`string[3]` is deprecated',
+        span: { find: 'string[3]' },
+        label: 'use a tuple: `[string, string, string]`',
+        help: ['`T[n]` was the old fixed-length list syntax; `T[]` is an unvalidated list, and `[T, T, T]` is a tuple'],
+        narrative: '`string[3]` is deprecated. It means a fixed-length tuple of three strings; write `[string, string, string]` instead.',
+      },
+      {
+        code: 'FW203',
+        severity: 'error',
+        message: '`read` and `write` cannot share one `allow` directive on a typed path',
+        found: 'read, write',
+        span: { find: 'read, write' },
+        label: 'split into separate directives',
+        help: [
+          'write `allow read: ...;` and `allow write: ...;` on separate lines',
+          "Fireward adds the path type check to write directives; it can't run on a read (upstream issue #37)",
+        ],
+        narrative: "`read` and `write` share one `allow` directive on a typed path. Fireward adds the path type check to write directives, and that check can't run on a read (upstream issue #37). Split them into `allow read: ...;` and `allow write: ...;`.",
+      },
+      {
+        code: 'FW201',
+        severity: 'error',
+        message: '`===` is not allowed in .ward expressions',
+        found: '===',
+        span: { find: '===' },
+        label: 'use `==` instead',
+        help: ['Firestore rules have no strict-equality operator; `==` is the equality test'],
+        narrative: "`===` isn't allowed in .ward expressions. Use `==` instead.",
+      },
+    ],
+  },
+  {
+    id: 'warnings',
+    label: 'Warnings only',
+    file: 'warnings.ward',
+    exit: 0,
+    output: 'written',
+    source: `type Legacy = {
+  tags: string[3]
+  uid: const string
+}
+
+match /legacy/{id} is Legacy {
+  allow read: true;
+}
+`,
+    diagnostics: [
+      {
+        code: 'FW301',
+        severity: 'warning',
+        message: '`string[3]` is deprecated',
+        span: { find: 'string[3]' },
+        label: 'use a tuple: `[string, string, string]`',
+        help: ['`T[n]` was the old fixed-length list syntax; `T[]` is an unvalidated list, and `[T, T, T]` is a tuple'],
+        narrative: '`string[3]` is deprecated. It means a fixed-length tuple of three strings; write `[string, string, string]` instead.',
+      },
+      {
+        code: 'FW302',
+        severity: 'warning',
+        message: '`const` is the legacy spelling of `readonly`',
+        span: { find: 'const' },
+        label: 'prefer `readonly`',
+        help: ['`readonly` was introduced in Fireward 1.6.0; `const` still works but is deprecated'],
+        narrative: '`const` is the legacy spelling of `readonly`. It still works, but `readonly` is the spelling to use from now on.',
+      },
+    ],
+  },
+  {
+    id: 'unicode',
+    label: 'Unicode caret alignment',
+    file: 'unicode.ward',
+    exit: 1,
+    output: 'none',
+    source: `type Localised = {
+  "ハロー・ワールド" string
+  "abc": {
+    readonly "..-": {
+      "]": float
+    }
+  }
+}
+`,
+    diagnostics: [
+      {
+        code: 'FW101',
+        severity: 'error',
+        message: 'expected `:` after field name',
+        expected: [':'],
+        found: 'string',
+        span: { after: '"ハロー・ワールド" ', find: 'string' },
+        label: 'found `string`',
+        help: ['fields look like `name: string` or `name?: string`'],
+        narrative: 'I expected a `:` after the field name `"ハロー・ワールド"`, but I found `string`.',
+      },
+    ],
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Small utilities: offsets -> line/column, display width, wrapping.
+// ---------------------------------------------------------------------------
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function resolveSpan(source, spec) {
+  if (typeof spec.start === 'number') return { start: spec.start, end: spec.end };
+  let from = 0;
+  if (spec.after) {
+    const i = source.indexOf(spec.after);
+    if (i < 0) throw new Error('after not found: ' + spec.after);
+    from = i + spec.after.length;
+  }
+  const i = source.indexOf(spec.find, from);
+  if (i < 0) throw new Error('find not found: ' + spec.find);
+  return { start: i, end: i + spec.find.length };
+}
+
+function lineStarts(source) {
+  const starts = [0];
+  for (let i = 0; i < source.length; i++) if (source[i] === '\n') starts.push(i + 1);
+  return starts;
+}
+
+function lineCol(source, offset) {
+  const starts = lineStarts(source);
+  let lo = 0, hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= offset) lo = mid; else hi = mid - 1;
+  }
+  const line = lo + 1;
+  const column = [...source.slice(starts[lo], offset)].length + 1;
+  return { line, column };
+}
+
+function lineInfo(source, offset) {
+  const start = source.lastIndexOf('\n', offset - 1) + 1;
+  let end = source.indexOf('\n', offset);
+  if (end < 0) end = source.length;
+  return { start, end, text: source.slice(start, end), colOffset: offset - start };
+}
+
+function charWidth(ch) {
+  const cp = ch.codePointAt(0);
+  if (cp === 0x09) return 4;
+  if (cp === 0x200d) return 0;
+  if (cp >= 0x0300 && cp <= 0x036f) return 0;
+  if (
+    (cp >= 0x1100 && cp <= 0x115f) ||
+    (cp >= 0x2e80 && cp <= 0xa4cf) ||
+    (cp >= 0xac00 && cp <= 0xd7a3) ||
+    (cp >= 0xf900 && cp <= 0xfaff) ||
+    (cp >= 0xfe10 && cp <= 0xfe19) ||
+    (cp >= 0xfe30 && cp <= 0xfe6f) ||
+    (cp >= 0xff00 && cp <= 0xff60) ||
+    (cp >= 0xffe0 && cp <= 0xffe6) ||
+    (cp >= 0x1f300 && cp <= 0x1f64f) ||
+    (cp >= 0x1f900 && cp <= 0x1f9ff) ||
+    (cp >= 0x20000 && cp <= 0x3fffd)
+  ) return 2;
+  return 1;
+}
+
+function displayWidth(s) {
+  let w = 0;
+  for (const ch of s) w += charWidth(ch);
+  return w;
+}
+
+function expandTabs(s) {
+  return s.replace(/\t/g, '    ');
+}
+
+function plural(n, word) {
+  return n + ' ' + word + (n === 1 ? '' : 's');
+}
+
+// Prose wrapping that keeps `backtick code spans` intact, even when they
+// contain spaces. Narrative output needs this; a naive space split breaks
+// `allow write: ...;` across lines.
+function wrapRich(text, width) {
+  const tokens = [];
+  let buf = '';
+  let inCode = false;
+  for (const ch of text) {
+    if (ch === '`') {
+      inCode = !inCode;
+      buf += ch;
+      continue;
+    }
+    if (ch === ' ' && !inCode) {
+      if (buf) { tokens.push(buf); buf = ''; }
+      continue;
+    }
+    buf += ch;
+  }
+  if (buf) tokens.push(buf);
+
+  const lines = [];
+  let line = '';
+  for (const token of tokens) {
+    if (line && line.length + 1 + token.length > width) {
+      lines.push(line);
+      line = token;
+    } else {
+      line = line ? line + ' ' + token : token;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function capitalize(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function prepare(c) {
+  return {
+    ...c,
+    diagnostics: c.diagnostics.map((d) => {
+      const span = resolveSpan(c.source, d.span);
+      const loc = lineCol(c.source, span.start);
+      return { ...d, span, loc };
+    }),
+  };
+}
+
+function counts(c) {
+  const errors = c.diagnostics.filter((d) => d.severity === 'error').length;
+  const warnings = c.diagnostics.filter((d) => d.severity === 'warning').length;
+  return { errors, warnings };
+}
+
+// ---------------------------------------------------------------------------
+// Variant A — rustc-style frame.
+// ---------------------------------------------------------------------------
+
+function renderA(c) {
+  const out = [];
+  for (const d of c.diagnostics) {
+    const gutter = String(d.loc.line).length;
+    const pad = ' '.repeat(gutter + 1);
+    const info = lineInfo(c.source, d.span.start);
+    const prefix = expandTabs(info.text.slice(0, info.colOffset));
+    const prefixWidth = displayWidth(prefix);
+    const caretWidth = Math.max(1, displayWidth(c.source.slice(d.span.start, d.span.end)));
+    const head = d.severity + (d.code ? '[' + d.code + ']' : '') + ': ' + d.message;
+
+    out.push('<span class="' + d.severity + '">' + esc(head) + '</span>');
+    out.push(pad + '<span class="dim">┌─</span> <span class="loc">' + esc(c.file) + ':' + d.loc.line + ':' + d.loc.column + '</span>');
+    out.push(pad + '<span class="dim">│</span>');
+    out.push('<span class="dim">' + String(d.loc.line).padStart(gutter) + ' │</span> ' + esc(expandTabs(info.text)));
+    out.push(
+      pad + '<span class="dim">│</span> ' +
+      ' '.repeat(prefixWidth) +
+      '<span class="' + d.severity + '">' + '^'.repeat(caretWidth) + '</span>' +
+      (d.label ? ' <span class="' + d.severity + '">' + esc(d.label) + '</span>' : '')
+    );
+    const extras = [];
+    if (d.context) extras.push(['note', d.context]);
+    if (d.expected && d.expected.length > 1) {
+      extras.push(['expected', d.expected.map((e) => '`' + e + '`').join(', ')]);
+    }
+    if (d.help) for (const h of d.help) extras.push(['help', h]);
+    if (extras.length) {
+      out.push(pad + '<span class="dim">│</span>');
+      for (const [kind, text] of extras) {
+        out.push(pad + '<span class="dim">= ' + kind + ':</span> ' + esc(text));
+      }
+    }
+    out.push('');
+  }
+  const { errors, warnings } = counts(c);
+  if (errors) {
+    out.push('<span class="err">' + esc('error: could not compile `' + c.file + '` (' + plural(errors, 'error') + (warnings ? ', ' + plural(warnings, 'warning') : '') + ')') + '</span>');
+    out.push('<span class="dim">note: no rules or types were written</span>');
+  } else if (warnings) {
+    out.push('<span class="warn">' + esc('warning: `' + c.file + '` compiled with ' + plural(warnings, 'warning')) + '</span>');
+  }
+  return out.join('\n').replace(/\n+$/, '');
+}
+
+// ---------------------------------------------------------------------------
+// Variant B — compact, CI-friendly list. One line per diagnostic, one-line
+// source excerpt, aligned columns, no prose help.
+// ---------------------------------------------------------------------------
+
+function renderB(c) {
+  const out = ['<span class="bold">' + esc(c.file) + '</span>'];
+  const locWidth = Math.max(...c.diagnostics.map((d) => (d.loc.line + ':' + d.loc.column).length));
+  const sevWidth = 7;
+  const codeWidth = 5;
+  for (const d of c.diagnostics) {
+    const loc = (d.loc.line + ':' + d.loc.column).padEnd(locWidth);
+    const sev = d.severity.padEnd(sevWidth);
+    const code = (d.code || '').padEnd(codeWidth);
+    out.push('  <span class="loc">' + esc(loc) + '</span>  <span class="' + d.severity + '">' + esc(sev) + '</span>  <span class="dim">' + esc(code) + '</span>  ' + esc(d.message));
+    const info = lineInfo(c.source, d.span.start);
+    const prefix = expandTabs(info.text.slice(0, info.colOffset));
+    const caretWidth = Math.max(1, displayWidth(c.source.slice(d.span.start, d.span.end)));
+    out.push('      ' + esc(expandTabs(info.text)));
+    out.push('      ' + ' '.repeat(displayWidth(prefix)) + '<span class="' + d.severity + '">' + '^'.repeat(caretWidth) + '</span>' + (d.label ? ' ' + esc(d.label) : ''));
+  }
+  const { errors, warnings } = counts(c);
+  out.push('');
+  if (errors) {
+    out.push('<span class="err">' + esc(plural(errors, 'error') + (warnings ? ', ' + plural(warnings, 'warning') : '')) + '</span> <span class="dim">— no output written</span>');
+  } else if (warnings) {
+    out.push('<span class="warn">' + esc(plural(warnings, 'warning')) + '</span> <span class="dim">— output written</span>');
+  }
+  return out.join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// Variant C — prose-first, numbered narrative.
+// ---------------------------------------------------------------------------
+
+function renderC(c) {
+  const { errors, warnings } = counts(c);
+  const out = [];
+  const icon = errors ? '✖' : '⚠';
+  const head = errors
+    ? icon + ' ' + c.file + " didn't compile"
+    : icon + ' ' + c.file + ' compiled with ' + plural(warnings, 'warning');
+  out.push('<span class="' + (errors ? 'err' : 'warn') + ' bold">' + esc(head) + '</span>');
+  out.push('');
+  if (errors) {
+    out.push('  I found ' + plural(errors, 'error') + (warnings ? ' and ' + plural(warnings, 'warning') : '') + '.');
+  } else {
+    out.push('  I wrote the rules and types, but you might want to tidy ' + (warnings === 1 ? 'one thing' : 'a few things') + ':');
+  }
+  out.push('');
+
+  c.diagnostics.forEach((d, i) => {
+    const n = (i + 1) + '.';
+    const narrative = d.narrative || d.message;
+    const wrapped = wrapRich(narrative, 74);
+    out.push('  ' + n + ' ' + esc(wrapped[0]));
+    for (const line of wrapped.slice(1)) out.push('  ' + ' '.repeat(n.length + 1) + esc(line));
+    out.push('');
+
+    const gutter = String(d.loc.line).length;
+    const info = lineInfo(c.source, d.span.start);
+    const prefix = expandTabs(info.text.slice(0, info.colOffset));
+    const caretWidth = Math.max(1, displayWidth(c.source.slice(d.span.start, d.span.end)));
+    out.push('      ' + String(d.loc.line).padStart(gutter) + ' │ ' + esc(expandTabs(info.text)));
+    out.push('      ' + ' '.repeat(gutter) + ' │ ' + ' '.repeat(displayWidth(prefix)) + '<span class="' + d.severity + '">' + '^'.repeat(caretWidth) + '</span>');
+    out.push('');
+
+    if (d.help && d.help.length) {
+      for (const h of d.help) {
+        const wrappedHelp = wrapRich(capitalize(h), 74);
+        out.push('     ' + esc(wrappedHelp[0]));
+        for (const line of wrappedHelp.slice(1)) out.push('     ' + esc(line));
+      }
+      out.push('');
+    }
+  });
+
+  out.push(errors ? '  Fix the errors and run me again. Nothing was written.' : '  The generated rules and types are ready.');
+  return out.join('\n');
+}
+
+const VARIANTS = {
+  A: { name: 'rustc frame', render: renderA },
+  B: { name: 'compact list', render: renderB },
+  C: { name: 'narrative', render: renderC },
+};
+const VARIANT_KEYS = Object.keys(VARIANTS);
+
+// ---------------------------------------------------------------------------
+// Page wiring.
+// ---------------------------------------------------------------------------
+
+const params = new URLSearchParams(location.search);
+let currentCase = CASES.find((c) => c.id === params.get('case')) || CASES[0];
+let currentVariant = VARIANT_KEYS.includes(params.get('variant')) ? params.get('variant') : 'A';
+let colour = params.get('color') !== 'off';
+
+function syncUrl() {
+  try {
+    history.replaceState(null, '', '?' + params.toString());
+  } catch (e) {
+    // file:// in some browsers forbids history.replaceState; the page still works.
+  }
+}
+
+const caseTabs = document.getElementById('case-tabs');
+const terminal = document.getElementById('terminal');
+const sourceEl = document.getElementById('source');
+const statusEl = document.getElementById('status');
+const dataRows = document.getElementById('data-rows');
+const jsonEl = document.getElementById('json');
+const variantLabel = document.getElementById('variant-label');
+const colorToggle = document.getElementById('color-toggle');
+
+for (const c of CASES) {
+  const b = document.createElement('button');
+  b.textContent = c.label;
+  b.dataset.case = c.id;
+  b.addEventListener('click', () => {
+    currentCase = c;
+    params.set('case', c.id);
+    syncUrl();
+    render();
+  });
+  caseTabs.appendChild(b);
+}
+
+function renderSource(c) {
+  const source = c.source.replace(/\n$/, '');
+  const starts = lineStarts(source);
+  const lines = source.split('\n');
+  const html = [];
+  for (let i = 0; i < lines.length; i++) {
+    const lineStart = starts[i];
+    const lineEnd = lineStart + lines[i].length;
+    const marks = c.diagnostics
+      .map((d) => ({
+        start: Math.max(d.span.start, lineStart),
+        end: Math.min(d.span.end, lineEnd),
+        severity: d.severity,
+      }))
+      .filter((m) => m.start < m.end)
+      .sort((a, b) => a.start - b.start);
+    let pos = lineStart;
+    let code = '';
+    for (const m of marks) {
+      if (m.start > pos) code += esc(expandTabs(source.slice(pos, m.start)));
+      code += '<mark class="' + m.severity + '">' + esc(expandTabs(source.slice(m.start, m.end))) + '</mark>';
+      pos = m.end;
+    }
+    code += esc(expandTabs(source.slice(pos, lineEnd)));
+    html.push('<div class="code-line"><span class="ln">' + (i + 1) + '</span><span class="code">' + code + '</span></div>');
+  }
+  sourceEl.innerHTML = html.join('');
+}
+
+function renderData(c) {
+  dataRows.innerHTML = c.diagnostics.map((d) =>
+    '<tr>' +
+    '<td><span class="' + d.severity + '">' + d.severity + '</span></td>' +
+    '<td><code>' + esc(d.code || '—') + '</code></td>' +
+    '<td><code>' + d.loc.line + ':' + d.loc.column + '</code></td>' +
+    '<td>' + esc(d.message) + '</td>' +
+    '<td>' + esc(d.label || '') + '</td>' +
+    '</tr>'
+  ).join('');
+  jsonEl.textContent = JSON.stringify(c.diagnostics.map((d) => ({
+    code: d.code,
+    severity: d.severity,
+    message: d.message,
+    span: { start: d.span.start, end: d.span.end },
+    location: { line: d.loc.line, column: d.loc.column },
+    label: d.label || null,
+    context: d.context || null,
+    expected: d.expected || [],
+    found: d.found || null,
+    help: d.help || [],
+  })), null, 2);
+}
+
+function renderStatus(c) {
+  const { errors, warnings } = counts(c);
+  const exitBadge = c.exit === 0
+    ? '<span class="badge">exit 0</span>'
+    : '<span class="badge err">exit 1</span>';
+  const outputBadge = c.output === 'written'
+    ? '<span class="badge">output written</span>'
+    : '<span class="badge err">no output written</span>';
+  const countBadge = errors
+    ? '<span class="badge err">' + plural(errors, 'error') + (warnings ? ' · ' + plural(warnings, 'warning') : '') + '</span>'
+    : '<span class="badge warn">' + plural(warnings, 'warning') + '</span>';
+  const streamNote = c.output === 'written'
+    ? 'diagnostics on stderr · generated output on stdout'
+    : 'diagnostics on stderr · stdout untouched';
+  statusEl.innerHTML = exitBadge + outputBadge + countBadge + '<span class="grow"></span><span class="dim">' + streamNote + '</span>';
+}
+
+function render() {
+  const c = prepare(currentCase);
+  renderSource(c);
+  terminal.innerHTML = VARIANTS[currentVariant].render(c);
+  renderData(c);
+  renderStatus(c);
+  variantLabel.innerHTML = '<span class="key">' + currentVariant + '</span> — ' + esc(VARIANTS[currentVariant].name);
+  for (const b of caseTabs.querySelectorAll('button')) {
+    b.classList.toggle('selected', b.dataset.case === c.id);
+  }
+  document.body.classList.toggle('no-color', !colour);
+  colorToggle.checked = colour;
+}
+
+function setVariant(key) {
+  currentVariant = key;
+  params.set('variant', key);
+  syncUrl();
+  render();
+}
+
+function cycle(delta) {
+  const i = VARIANT_KEYS.indexOf(currentVariant);
+  setVariant(VARIANT_KEYS[(i + delta + VARIANT_KEYS.length) % VARIANT_KEYS.length]);
+}
+
+document.getElementById('prev').addEventListener('click', () => cycle(-1));
+document.getElementById('next').addEventListener('click', () => cycle(1));
+colorToggle.addEventListener('change', () => {
+  colour = colorToggle.checked;
+  params.set('color', colour ? 'on' : 'off');
+  syncUrl();
+  render();
+});
+
+document.getElementById('copy-btn').addEventListener('click', async () => {
+  const text = terminal.innerHTML.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+  try {
+    await navigator.clipboard.writeText(text);
+    const btn = document.getElementById('copy-btn');
+    const old = btn.textContent;
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = old; }, 1200);
+  } catch (e) {
+    // Clipboard is unavailable over file:// in some browsers; select the text instead.
+    const range = document.createRange();
+    range.selectNodeContents(terminal);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); cycle(-1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); cycle(1); }
+});
+
+render();
+</script>
+</body>
+</html>
