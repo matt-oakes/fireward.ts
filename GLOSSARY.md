@@ -41,3 +41,17 @@ _Avoid_: changelog (that's for releases)
 **Full diagnostics**:
 The rewrite's error-handling standard: line/column positions, expected/found messages, and recovery so one run reports multiple errors.
 _Avoid_: better error handling (fuzzy)
+
+## Diagnostics
+
+**Diagnostic**:
+A structured report of a problem in a .ward file, carrying a severity, a stable code, a source span, and a message.
+_Avoid_: error message, warning message (when naming the structured value)
+
+**Warning tier**:
+Non-fatal diagnostics that still write the generated rules and types and exit 0.
+_Avoid_: soft errors
+
+**Diagnostic code**:
+The stable `FW`-prefixed identifier for a diagnostic kind.
+_Avoid_: error number
