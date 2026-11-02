@@ -38,6 +38,10 @@ _Avoid_: quirk policy, compat exceptions
 The spec's documented list of every intentional difference between the original and the rewrite.
 _Avoid_: changelog (that's for releases)
 
+**Canonical expression form**:
+The normalized rules-language text an expression prints to, matching original Fireward's spacing, quoting, and literal formatting.
+_Avoid_: pretty-printed expression, formatted expression
+
 **Full diagnostics**:
 The rewrite's error-handling standard: line/column positions, expected/found messages, and recovery so one run reports multiple errors.
 _Avoid_: better error handling (fuzzy)
