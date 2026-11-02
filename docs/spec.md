@@ -413,6 +413,7 @@ The formatter is a pure function with a fixture table covering `0`, `0.0`, `3.14
 These are intentional, matching upstream. Do not "fix" them without a ledger entry and an ADR.
 
 - `rules_version = '2';` is always emitted. A user-provided `rules_version` is ignored and replaced with `'2'`.
+- A typed path auto-adds `allow write: if is______PathType(...);` only when its body is empty; a non-empty read-only body is left unchanged.
 - Other option variables are emitted verbatim, in source order, after `rules_version`.
 - `is____X` type-check functions and `is______PathType` path-check functions (six underscores) are preserved.
 - The wrapper, indentation (2 spaces), blank lines, `allow …: if …;` shape, and no trailing newline are preserved.
@@ -643,7 +644,7 @@ The ported goldens are the detailed spec. This section pins the shape; exact spa
   - `readonly`/`const` → the `MapDiff` check from upstream.
   - Tuples → size bounds plus per-index existence/type checks.
   - Type validations → per-method `(request.method != 'create' || (<expr>))` terms ANDed in front of the key checks.
-- `match … is T { … }` → emits `function is______PathType(data, prev) { … }` and augments every write/create/update `allow` with `is______PathType(request.resource.data, resource==null ? null : resource.data) && (<cond>)`. If the path has a type but no write directive, add `allow write: if is______PathType(...);`. Read-only directives pass through untouched. `delete` alone is not augmented.
+- `match … is T { … }` → emits `function is______PathType(data, prev) { … }` and augments every write/create/update `allow` with `is______PathType(request.resource.data, resource==null ? null : resource.data) && (<cond>)`. If the path has a type and an **empty** body, add `allow write: if is______PathType(...);`. A non-empty body with no write-ish directive is left unchanged — no auto-added write. Read-only directives pass through untouched. `delete` alone is not augmented.
 - `function f(a,b) { let z = …; return …; }` → re-printed with normalised spacing; nested match blocks re-indent recursively.
 - Directives print as `allow read, write: if <cond>;`.
 

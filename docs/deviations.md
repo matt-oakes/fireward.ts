@@ -226,6 +226,7 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 These are **not** deviations. They are deliberate compatibility choices; do not "fix" them without a ledger entry and an ADR.
 
 - `rules_version = '2';` is always emitted; a user-provided `rules_version` is ignored and replaced with `'2'`.
+- A typed path auto-adds `allow write: if is______PathType(...);` only when its body is empty; a non-empty read-only body is left unchanged.
 - Other option variables are emitted verbatim, in source order, after `rules_version`.
 - Type-check functions are `is____X` (four underscores); path-check functions are `is______PathType` (six underscores). The upstream analysis's "seven" is a miscount.
 - The wrapper, 2-space indentation, blank lines, `allow …: if …;` shape, and **no trailing newline** are preserved.
