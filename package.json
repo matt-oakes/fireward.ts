@@ -1,6 +1,6 @@
 {
   "name": "fireward.ts",
-  "version": "0.1.0",
+  "version": "1.0.0-beta.1",
   "description": "A TypeScript rewrite of Fireward. A tool to generate Firestore rules and TypeScript types.",
   "keywords": [
     "compiler",

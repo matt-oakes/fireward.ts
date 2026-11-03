@@ -534,8 +534,10 @@ describe("RuleParserSpec error assertions replaced by diagnostics", () => {
 });
 
 describe.skip("RuleParserSpec escape tests", () => {
-  // The six upstream `escape` tests cover a helper in Combinators.hs. The
-  // rewrite has no combinator library; the cursor's string tests cover the
-  // only escape rule that survives (`\<delim>` inside a quoted string).
+  // The five upstream `escape` helper tests cover Combinators.hs. The rewrite
+  // has no combinator library. The two string tests in the same upstream
+  // describe are covered by the cursor's quoted-string tests and the
+  // expression-parser round-trips; the only escape rule that survives
+  // (`\<delim>` inside a quoted string) is covered there too.
   it("escape helper tests are dead code", () => {});
 });

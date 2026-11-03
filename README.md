@@ -18,7 +18,7 @@ match /users/{userId} is User {
 
 ## Status
 
-**Pre-release.** The package is at `0.1.0` while the parity oracle is being completed. `1.0.0` will mean **semantic parity with `fireward` 2.0.19**, not byte-identical output. Every deliberate difference is recorded in [docs/deviations.md](docs/deviations.md), and the implementation contract is [docs/spec.md](docs/spec.md).
+**Pre-release.** The package is at `1.0.0-beta.1`: the parity oracle is green on Node 22 and 24, and `1.0.0` follows after a soak. `1.0.0` will mean **semantic parity with `fireward` 2.0.19**, not byte-identical output. Every deliberate difference is recorded in [docs/deviations.md](docs/deviations.md), and the implementation contract is [docs/spec.md](docs/spec.md).
 
 ## Install
 
@@ -156,6 +156,18 @@ pnpm test:e2e      # Firestore emulator; requires Java 21+
 ```
 
 The e2e suite is not part of `pnpm test` because it needs the emulator. See [test/e2e/README.md](test/e2e/README.md) for the harness details.
+
+## Releasing
+
+Releases are cut from a `v*` tag whose version matches `package.json`. The
+release workflow runs the check suite, builds the package, publishes it to npm
+with provenance, and creates a GitHub Release with generated notes.
+
+- `1.0.0-beta.x` tags publish under the `beta` dist-tag and are marked as
+  pre-releases on GitHub.
+- Stable tags publish under `latest`.
+
+The release workflow runs the check suite and the e2e suite before publishing.
 
 ## Licence and attribution
 

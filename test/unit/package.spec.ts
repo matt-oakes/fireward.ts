@@ -11,7 +11,7 @@ const pkg = JSON.parse(
 describe("package metadata", () => {
   it("matches the implementation spec", () => {
     expect(pkg.name).toBe("fireward.ts");
-    expect(pkg.version).toBe("0.1.0");
+    expect(pkg.version).toBe("1.0.0-beta.1");
     expect(pkg.description).toBe(
       "A TypeScript rewrite of Fireward. A tool to generate Firestore rules and TypeScript types.",
     );
