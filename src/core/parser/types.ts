@@ -8,15 +8,21 @@ import type {
   Validation,
   ValidationMethod,
 } from "../ast.js";
-import { DIAGNOSTIC_HELP, DIAGNOSTIC_LABELS, DIAGNOSTIC_MESSAGES } from "../diagnostics.js";
+import {
+  DIAGNOSTIC_CODES,
+  DIAGNOSTIC_HELP,
+  DIAGNOSTIC_LABELS,
+  DIAGNOSTIC_MESSAGES,
+} from "../diagnostics.js";
 import { parseExpr } from "./expressions.js";
-import type { Cursor } from "./cursor.js";
+import { identifier, type Cursor } from "./cursor.js";
 import {
   errorNode,
   foundAt,
   isIdentifierStart,
   isTopLevelStart,
   quoteFound,
+  recoverTo,
   recoverToSync,
   reportExpected,
   reportUnterminatedString,
@@ -276,7 +282,7 @@ function reportMissingFieldColon(cursor: Cursor): void {
   const found = foundAt(cursor);
 
   cursor.report({
-    code: "FW101",
+    code: DIAGNOSTIC_CODES.missingColon,
     severity: "error",
     message: DIAGNOSTIC_MESSAGES.missingFieldColon,
     span: found.span,
@@ -411,26 +417,7 @@ function atValidationStart(cursor: Cursor): boolean {
 }
 
 function recoverToColon(cursor: Cursor): void {
-  while (!cursor.atEnd) {
-    cursor.skipTrivia();
-
-    if (
-      cursor.current === ":" ||
-      cursor.current === ";" ||
-      cursor.current === "}" ||
-      cursor.current === "," ||
-      cursor.current === ")"
-    ) {
-      return;
-    }
-
-    if (cursor.current === '"' || cursor.current === "'") {
-      cursor.takeString();
-      continue;
-    }
-
-    cursor.advance();
-  }
+  recoverTo(cursor, [":", ";", "}", ",", ")"]);
 }
 
 function parseListSuffix(cursor: Cursor, base: TypeRef): TypeRef {
@@ -473,7 +460,7 @@ function parseListSuffix(cursor: Cursor, base: TypeRef): TypeRef {
 
   if (size < 1 || size > 12) {
     cursor.report({
-      code: "FW100",
+      code: DIAGNOSTIC_CODES.syntax,
       severity: "error",
       message: DIAGNOSTIC_MESSAGES.listSize(digits),
       span: { start: digitsStart, end: digitsStart + digits.length },
@@ -576,8 +563,4 @@ function parseLiteralType(cursor: Cursor): TypeRef | null {
     literalKind: "number",
     span: { start, end: cursor.offset },
   };
-}
-
-function identifier(name: string, start: number, end: number): Identifier {
-  return { kind: "ident", name, raw: name, span: { start, end } };
 }

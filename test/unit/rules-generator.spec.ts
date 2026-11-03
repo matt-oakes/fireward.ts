@@ -192,6 +192,29 @@ describe("type checks", () => {
     );
   });
 
+  it("uses a quoted field name unchanged in the prev key test", () => {
+    const output = generate('type A = any\ntype B = { "a": A }');
+
+    expect(output).toContain('is____A(data["a"], prev!=null && "a" in prev ? prev["a"] : null)');
+    expect(output).not.toContain(`'"a"' in prev`);
+  });
+
+  it("uses a quoted field name unchanged in the readonly check", () => {
+    const output = generate('type X = { readonly "a": string }');
+
+    expect(output).toContain('prev!=null && "a" in prev');
+    expect(output).toContain('data["a"]==prev["a"]');
+    expect(output).not.toContain(`'"a"' in prev`);
+  });
+
+  it("uses a quoted field name unchanged in the const check", () => {
+    const output = generate('type X = { "a": const string }');
+
+    expect(output).toContain('prev!=null && "a" in prev');
+    expect(output).toContain('data["a"]==prev["a"]');
+    expect(output).not.toContain(`'"a"' in prev`);
+  });
+
   it("checks nested inline types", () => {
     const output = generate("type X = { a: { b: string } }");
 

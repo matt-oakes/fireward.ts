@@ -22,18 +22,6 @@ describe("Cursor", () => {
     expect(cursor.span(start)).toEqual({ start: 3, end: 4 });
   });
 
-  it("maps offsets to 1-based line and column with code-point columns", () => {
-    const cursor = new Cursor("a\nbc\r\nd");
-
-    expect(cursor.lineColumnAt(0)).toEqual({ line: 1, column: 1 });
-    expect(cursor.lineColumnAt(2)).toEqual({ line: 2, column: 1 });
-    expect(cursor.lineColumnAt(3)).toEqual({ line: 2, column: 2 });
-    expect(cursor.lineColumnAt(6)).toEqual({ line: 3, column: 1 });
-
-    const emoji = new Cursor("😀x");
-    expect(emoji.lineColumnAt(2)).toEqual({ line: 1, column: 2 });
-  });
-
   it("skips whitespace and line comments", () => {
     const cursor = new Cursor(" \t\r\n// comment\n  foo");
 
@@ -60,33 +48,10 @@ describe("Cursor", () => {
     expect(cursor.current).toBe("/");
   });
 
-  it("records expected tokens at the furthest failure", () => {
+  it("reports diagnostics without throwing", () => {
     const cursor = new Cursor("abc");
 
-    cursor.recordExpected("`x`");
-    cursor.recordExpected("`y`");
-
-    expect(cursor.furthestFailure).toEqual({ offset: 0, expected: ["`x`", "`y`"] });
-
-    cursor.advance(1);
-    cursor.recordExpected("`z`");
-
-    expect(cursor.furthestFailure).toEqual({ offset: 1, expected: ["`z`"] });
-
-    cursor.restore(0);
-    cursor.recordExpected("`w`");
-
-    expect(cursor.furthestFailure).toEqual({ offset: 1, expected: ["`z`"] });
-  });
-
-  it("distinguishes soft failures from hard failures", () => {
-    const cursor = new Cursor("abc");
-
-    expect(cursor.softFail("an expression")).toBeNull();
-    expect(cursor.diagnostics).toEqual([]);
-    expect(cursor.furthestFailure).toEqual({ offset: 0, expected: ["an expression"] });
-
-    cursor.hardFail({
+    cursor.report({
       code: "FW100",
       severity: "error",
       message: "unterminated string",
@@ -100,7 +65,7 @@ describe("Cursor", () => {
   it("attaches the file name to reported diagnostics", () => {
     const cursor = new Cursor("abc", { fileName: "rules.ward" });
 
-    cursor.hardFail({
+    cursor.report({
       code: "FW100",
       severity: "error",
       message: "boom",
@@ -110,11 +75,11 @@ describe("Cursor", () => {
     expect(cursor.diagnostics[0]?.fileName).toBe("rules.ward");
   });
 
-  it("matches literal tokens and records what it expected", () => {
+  it("matches literal tokens without consuming a mismatch", () => {
     const cursor = new Cursor("abc");
 
     expect(cursor.expect("x")).toBe(false);
-    expect(cursor.furthestFailure).toEqual({ offset: 0, expected: ["`x`"] });
+    expect(cursor.offset).toBe(0);
     expect(cursor.expect("a")).toBe(true);
     expect(cursor.offset).toBe(1);
   });

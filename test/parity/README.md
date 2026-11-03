@@ -61,11 +61,11 @@ from `docs/spec.md` §7.4 and finalized against the upstream `test/` directory a
 the pinned commit. A skipped test must be justified by dead code, a different
 architecture, or a replaced assertion. No skip hides a behavioural difference —
 that would need a `docs/deviations.md` entry. The [audit summary](#audit-summary)
-reconciles the counts to the upstream 180 Haskell `it`s and 64 e2e `it`s.
+reconciles the counts to the upstream 182 Haskell `it`s and 64 e2e `it`s.
 
 | Upstream suite      | ~its | Disposition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ParserSpec`        | 24   | **Skipped.** Tests the Haskell combinator library, which does not exist. Replaced by `test/unit/` tests for the cursor, expected sets, and recovery (see below).                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `ParserSpec`        | 26   | **Skipped.** Tests the Haskell combinator library, which does not exist. Replaced by `test/unit/` tests for the cursor, expected sets, and recovery (see below).                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `ExprParserSpec`    | 53   | **Ported** 44 round-trip assertions (43 unique inputs; upstream repeats one) and 2 AST assertions in `test/parity/expr-parser.spec.ts`. 6 error-position assertions **replaced** by `test/unit/expression-diagnostics.spec.ts`; the `passes for now` placeholder is **skipped**.                                                                                                                                                                                                                                                                                          |
 | `RuleParserSpec`    | 58   | **Ported** 31 AST-equality assertions to the new node shapes in `test/parity/rule-parser.spec.ts`, plus 2 quoted-field-name preservation assertions. 11 parser error assertions **replaced** by diagnostics tests; 6 assertions (the `number` check and five invalid quoted names) moved to validator acceptance for FW206/FW207; 5 `escape`-helper tests **skipped** (dead code). The plain quoted-name assertion and the two single-quoted-string assertions in the upstream `escape` describe are covered by `test/unit/types.spec.ts` and `test/unit/cursor.spec.ts`. |
 | `RuleGeneratorSpec` | 27   | **Ported** all 26 exact-output goldens in `test/parity/rule-generator.spec.ts`, including the two typed-path goldens (`match x is X …`), `indent.ward`/`indent.rules`, and the smoke compile. The error assertion is **replaced** by a diagnostics test.                                                                                                                                                                                                                                                                                                                  |
@@ -85,14 +85,14 @@ directory supplies the e2e suite. Every one is listed above. The upstream
 ## Audit summary
 
 Audited against the upstream `test/` and `integration/test/` directories at the
-pinned commit. The upstream suite has **180 active Haskell `it`s** and **64 e2e
-`it`s**. `ParserSpec.hs` declares 26 `it`s, but two are commented out upstream
-(the `space`/line-comment cases), so 24 are active; `Spec.hs` is the runner and
+pinned commit. The upstream suite has **182 active Haskell `it`s** and **64 e2e
+`it`s**. `ParserSpec.hs` declares 27 `it`s, but one is commented out upstream
+(the `space`/line-comment case), so 26 are active; `Spec.hs` is the runner and
 has no tests.
 
 | Upstream suite      | Active its | Ported / covered | Replaced | Skipped |   Total |
 | ------------------- | ---------: | ---------------: | -------: | ------: | ------: |
-| `ParserSpec`        |         24 |                0 |       24 |       0 |      24 |
+| `ParserSpec`        |         26 |                0 |       26 |       0 |      26 |
 | `ExprParserSpec`    |         53 |               46 |        6 |       1 |      53 |
 | `RuleParserSpec`    |         58 |               36 |       17 |       5 |      58 |
 | `RuleGeneratorSpec` |         27 |               26 |        1 |       0 |      27 |
@@ -101,13 +101,13 @@ has no tests.
 | `LogicPrinterSpec`  |          2 |                0 |        0 |       2 |       2 |
 | `RuleLangSpec`      |          1 |                0 |        0 |       1 |       1 |
 | `OptionParserSpec`  |          1 |                0 |        0 |       1 |       1 |
-| **Haskell total**   |    **180** |          **116** |   **48** |  **16** | **180** |
+| **Haskell total**   |    **182** |          **116** |   **50** |  **16** | **182** |
 | `integration/` e2e  |         64 |               64 |        0 |       0 |      64 |
 
 Definitions:
 
 - **Ported / covered**: the upstream assertion exists in the parity suite, or
-  its behaviour is covered by a named unit test. `ParserSpec`'s 24 assertions
+  its behaviour is covered by a named unit test. `ParserSpec`'s 26 assertions
   are listed as replaced because the Haskell combinator suite is not ported, but
   every behaviour is covered by `test/unit/cursor.spec.ts`,
   `test/unit/expressions.spec.ts`, `test/unit/types.spec.ts`,
@@ -122,7 +122,7 @@ Definitions:
 ### Audit checklist
 
 - [x] Every upstream suite is listed in the disposition table.
-- [x] Haskell counts reconcile to 180 active `it`s; e2e counts reconcile to 64.
+- [x] Haskell counts reconcile to 182 active `it`s; e2e counts reconcile to 64.
 - [x] `ExprParserSpec` round-trip strings are ported exactly; only the
       error-position assertions are replaced.
 - [x] `RuleGeneratorSpec` and `TSGeneratorSpec` exact-output goldens are ported
@@ -149,7 +149,7 @@ library to test. The behaviours are covered by:
 | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `getc`, `sat`, `char`, `digit`, alternation, `some`, `many`, `optional'`           | `test/unit/cursor.spec.ts` (advance, peek, take helpers, soft failures)                                           |
 | `token`, `symbol`, `grouped`, `whileNot`, `charIn`, `enum`, `manywith`, `somewith` | `test/unit/cursor.spec.ts`, `test/unit/expressions.spec.ts`, `test/unit/types.spec.ts`, `test/unit/rules.spec.ts` |
-| `require` and failure positions                                                    | `test/unit/cursor.spec.ts` expected-set tests and `test/unit/recovery.spec.ts`                                    |
+| `require` and failure positions                                                    | `test/unit/parser-diagnostics.spec.ts` expected-set tests and `test/unit/recovery.spec.ts`                        |
 | `space` and comments                                                               | `test/unit/cursor.spec.ts`                                                                                        |
 
 The upstream failure positions are additive offsets; they are not ported. The

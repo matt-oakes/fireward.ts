@@ -3,6 +3,50 @@ export type Span = {
   end: number;
 };
 
+/** True for the whitespace characters the lexer treats as trivia. */
+export function isTriviaCharacter(character: string | undefined): boolean {
+  return character === " " || character === "\t" || character === "\r" || character === "\n";
+}
+
+/**
+ * Skip spaces, tabs, CR, LF, and `//` line comments.
+ *
+ * This is the lexer's single definition of trivia, shared by the cursor and the
+ * validator's raw-source span lookups.
+ */
+export function skipTrivia(text: string, offset: number, limit = text.length): number {
+  let position = offset;
+
+  while (position < limit) {
+    const character = text[position];
+
+    if (isTriviaCharacter(character)) {
+      position += 1;
+      continue;
+    }
+
+    if (character === "/" && text[position + 1] === "/") {
+      position += 2;
+
+      while (position < limit) {
+        const commentCharacter = text[position];
+
+        if (commentCharacter === "\n" || commentCharacter === "\r") {
+          break;
+        }
+
+        position += 1;
+      }
+
+      continue;
+    }
+
+    break;
+  }
+
+  return position;
+}
+
 /**
  * The source text and the offset-to-line/column mapping used by diagnostics.
  *

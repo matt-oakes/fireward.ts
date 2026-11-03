@@ -1,13 +1,9 @@
+import type { Identifier } from "../ast.js";
 import type { Diagnostic } from "../diagnostics.js";
-import { SourceFile, type Span } from "../source.js";
+import { skipTrivia as skipSourceTrivia, type Span } from "../source.js";
 
 export type CursorOptions = {
   fileName?: string;
-};
-
-export type CursorFailure = {
-  offset: number;
-  expected: string[];
 };
 
 export type NumberToken = {
@@ -27,21 +23,22 @@ const IDENTIFIER_START = /[A-Za-z_$]/;
 const IDENTIFIER_CONTINUE = /[A-Za-z0-9_$]/;
 const DIGIT = /[0-9]/;
 
+/** Build an identifier node from a token range. */
+export function identifier(name: string, start: number, end: number): Identifier {
+  return { kind: "ident", name, raw: name, span: { start, end } };
+}
+
 /**
  * A cursor over the raw source text.
  *
  * Offsets are absolute UTF-16 code-unit offsets. Every token helper leaves the
  * cursor on the first code unit after the token, so spans are half-open
- * `[start, end)`. Line/column mapping is delegated to `SourceFile`, which
- * counts Unicode code points for columns.
+ * `[start, end)`. Line/column mapping lives in `SourceFile`.
  *
- * The cursor separates two kinds of failure:
- *
- * - a **soft failure** means "this alternative does not match"; it records the
- *   expected token at the current offset and returns `null`, so the caller can
- *   backtrack and try another alternative;
- * - a **hard failure** is a committed error (an unterminated string, a missing
- *   closing delimiter); it is reported immediately as a diagnostic.
+ * Token helpers return `null` without consuming input when an alternative does
+ * not match, so callers can backtrack. Committed errors (an unterminated
+ * string, a missing closing delimiter) are reported as diagnostics through
+ * `report`.
  */
 export class Cursor {
   readonly source: string;
@@ -49,13 +46,9 @@ export class Cursor {
   readonly diagnostics: Diagnostic[] = [];
   offset = 0;
 
-  private readonly sourceFile: SourceFile;
-  private failure: CursorFailure | null = null;
-
   constructor(source: string, options: CursorOptions = {}) {
     this.source = source;
     this.fileName = options.fileName;
-    this.sourceFile = new SourceFile(source);
   }
 
   get atEnd(): boolean {
@@ -90,41 +83,12 @@ export class Cursor {
     return { start, end };
   }
 
-  lineColumnAt(offset = this.offset): { line: number; column: number } {
-    return this.sourceFile.lineColumnAt(offset);
-  }
-
-  lineText(line: number): string {
-    return this.sourceFile.lineText(line);
-  }
-
   /** Skip spaces, tabs, CR, LF, and `//` line comments. */
   skipTrivia(): void {
-    while (!this.atEnd) {
-      const character = this.source[this.offset];
-
-      if (character === " " || character === "\t" || character === "\r" || character === "\n") {
-        this.offset += 1;
-        continue;
-      }
-
-      if (character === "/" && this.source[this.offset + 1] === "/") {
-        this.offset += 2;
-        while (!this.atEnd) {
-          const commentCharacter = this.source[this.offset];
-          if (commentCharacter === "\n" || commentCharacter === "\r") {
-            break;
-          }
-          this.offset += 1;
-        }
-        continue;
-      }
-
-      break;
-    }
+    this.offset = skipSourceTrivia(this.source, this.offset);
   }
 
-  /** Match literal text after trivia without recording an expectation. */
+  /** Match literal text after trivia. */
   consume(text: string): boolean {
     this.skipTrivia();
     if (!this.startsWith(text)) {
@@ -134,15 +98,9 @@ export class Cursor {
     return true;
   }
 
-  /** Match literal text after trivia; record it in the expected set on failure. */
+  /** Match literal text after trivia; the caller reports the failure. */
   expect(text: string): boolean {
-    this.skipTrivia();
-    if (this.startsWith(text)) {
-      this.offset += text.length;
-      return true;
-    }
-    this.recordExpected(`\`${text}\``);
-    return false;
+    return this.consume(text);
   }
 
   /** Match a keyword only when it is followed by a token boundary. */
@@ -167,15 +125,6 @@ export class Cursor {
     }
     const next = this.source[this.offset + word.length];
     return next === undefined || !IDENTIFIER_CONTINUE.test(next);
-  }
-
-  expectKeyword(word: string): boolean {
-    this.skipTrivia();
-    if (this.consumeKeyword(word)) {
-      return true;
-    }
-    this.recordExpected(`\`${word}\``);
-    return false;
   }
 
   /** Take an ASCII identifier, or return `null` without consuming input. */
@@ -288,52 +237,9 @@ export class Cursor {
     };
   }
 
-  /** Record expected tokens at the current offset, keeping the furthest set. */
-  recordExpected(...tokens: string[]): void {
-    if (tokens.length === 0) {
-      return;
-    }
-
-    if (this.failure === null || this.offset > this.failure.offset) {
-      this.failure = { offset: this.offset, expected: [...tokens] };
-      return;
-    }
-
-    if (this.offset === this.failure.offset) {
-      for (const token of tokens) {
-        if (!this.failure.expected.includes(token)) {
-          this.failure.expected.push(token);
-        }
-      }
-    }
-  }
-
-  /** A soft failure: record expectations and return `null` for backtracking. */
-  softFail(expected?: string | string[]): null {
-    if (expected !== undefined) {
-      this.recordExpected(...(Array.isArray(expected) ? expected : [expected]));
-    }
-    return null;
-  }
-
-  /** A hard failure: report a committed diagnostic and keep parsing. */
-  hardFail(diagnostic: Omit<Diagnostic, "fileName">): void {
-    this.report(diagnostic);
-  }
-
   report(diagnostic: Omit<Diagnostic, "fileName">): void {
     this.diagnostics.push(
       this.fileName === undefined ? diagnostic : { ...diagnostic, fileName: this.fileName },
     );
-  }
-
-  get furthestFailure(): CursorFailure | null {
-    return this.failure === null
-      ? null
-      : { offset: this.failure.offset, expected: [...this.failure.expected] };
-  }
-
-  resetFailure(): void {
-    this.failure = null;
   }
 }

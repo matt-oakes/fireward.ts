@@ -43,7 +43,7 @@ A file is zero or more top-level declarations, in any order:
 - **Functions:** `function name(args) { ... }`
 - **Match blocks:** `match /path/{id} is Type { ... }`
 
-Semicolons after option variables, type aliases, `let` bindings, function bodies, and `allow` directives are optional. A function body is one expression; `return` is optional. Match blocks do not take a semicolon.
+Semicolons after option variables, type aliases, `let` bindings, and `allow` directives are optional. A semicolon after a function's closing `}` is not accepted (it is leftover input, `FW202`). A function body is one expression; `return` is optional. Match blocks do not take a semicolon.
 
 Fireward.ts always wraps the output in:
 
@@ -255,7 +255,7 @@ function isOwner(userId) {
 
 - Parameters are comma-separated identifiers.
 - `let` bindings must come before the body. Each binding is `let name = expression;`.
-- `let` names must be identifiers; `let a.b = ...` is `FW208`.
+- `let` names must be identifiers (not `true`, `false`, or `null`); `let a.b = ...` and `let a; = ...` are `FW208`.
 - `return` is optional. The body is exactly one expression; multiple expressions are invalid.
 - Calls use a dotted name: `isOwner(userId)`, `get(/databases/$(database)/documents/users/$(userId))`, `request.resource.data.name.size()`.
 - Calls on arbitrary expressions are not accepted. A dotted chain after a call (`a.b().c()`) parses as `.` binary operators.

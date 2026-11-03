@@ -1,5 +1,6 @@
 import type { BinOp, Expr, MapEntry, MapKey, NodeOrError, PathExprPart } from "../ast.js";
 import {
+  DIAGNOSTIC_CODES,
   DIAGNOSTIC_HELP,
   DIAGNOSTIC_LABELS,
   DIAGNOSTIC_MESSAGES,
@@ -11,6 +12,7 @@ import {
   errorNode,
   foundAt,
   quoteFound,
+  recoverTo,
   reportExpected,
   reportUnterminatedString,
 } from "./recovery.js";
@@ -468,7 +470,7 @@ function parseMapEntry(cursor: Cursor): NodeOrError<MapEntry> {
   if (!cursor.expect(":")) {
     const found = foundAt(cursor);
     cursor.report({
-      code: "FW101",
+      code: DIAGNOSTIC_CODES.missingColon,
       severity: "error",
       message: DIAGNOSTIC_MESSAGES.missingColon,
       span: found.span,
@@ -663,7 +665,7 @@ function forbiddenReplacement(token: string): BinaryOperator | null {
 
 function reportForbidden(cursor: Cursor, token: { text: string; span: Span }): void {
   const diagnostic: Omit<Diagnostic, "fileName"> = {
-    code: "FW201",
+    code: DIAGNOSTIC_CODES.forbiddenSymbol,
     severity: "error",
     message: DIAGNOSTIC_MESSAGES.forbiddenSymbol(token.text),
     span: token.span,
@@ -676,25 +678,4 @@ function reportForbidden(cursor: Cursor, token: { text: string; span: Span }): v
   }
 
   cursor.report(diagnostic);
-}
-
-function recoverTo(cursor: Cursor, delimiters: string[]): void {
-  while (!cursor.atEnd) {
-    cursor.skipTrivia();
-    if (cursor.atEnd) {
-      return;
-    }
-
-    const character = cursor.current!;
-    if (delimiters.includes(character)) {
-      return;
-    }
-
-    if (character === '"' || character === "'") {
-      cursor.takeString();
-      continue;
-    }
-
-    cursor.advance();
-  }
 }

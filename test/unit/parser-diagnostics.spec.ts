@@ -31,6 +31,19 @@ describe("file parser diagnostics", () => {
     });
   });
 
+  it("rejects a semicolon after a function's closing brace", () => {
+    const source = "function f() { return true; };";
+    const { diagnostics } = parse(source);
+    const start = source.lastIndexOf(";");
+
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      code: "FW202",
+      span: { start, end: start + 1 },
+      found: ";",
+    });
+  });
+
   it("reports a missing colon after a field name as FW101", () => {
     const { diagnostics } = parse("type X = {fff}");
 

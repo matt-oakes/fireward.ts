@@ -6,7 +6,6 @@ import type {
   InlineType,
   LetBinding,
   MatchDef,
-  NodeOrError,
   OptionVar,
   PathBodyItem,
   PathPart,
@@ -17,7 +16,9 @@ import type {
   ValidationMethod,
 } from "../ast.js";
 import { InternalCompilerError } from "../diagnostics.js";
+import { PRIMITIVES } from "../primitives.js";
 import { printExpression } from "../printer.js";
+import { expectNode } from "./node.js";
 
 export type GenerateRulesOptions = {
   /**
@@ -135,7 +136,7 @@ function printFunctionBlock(
       printer.print(`let ${binding.name.name} = ${printExpression(binding.value)};`);
     }),
   );
-  printer.printIf(lets.length > 0, () => printer.return());
+  printer.newlineIf(lets.length > 0);
   printer.print("return ");
   body();
   printer.print(";");
@@ -255,19 +256,6 @@ function printAllowCondition(printer: CodePrinter, directive: AllowDirective): v
 // Type functions
 // ---------------------------------------------------------------------------
 
-const PRIMITIVES = new Set([
-  "list",
-  "string",
-  "bool",
-  "timestamp",
-  "null",
-  "int",
-  "float",
-  "map",
-  "any",
-  "latlng",
-]);
-
 /**
  * A location inside the data being checked, mirroring upstream `NodeLoc`.
  *
@@ -282,11 +270,16 @@ type NodeLoc =
 const DATA: NodeLoc = { kind: "prop", parent: null, name: "data" };
 const PREV: NodeLoc = { kind: "prop", parent: null, name: "prev" };
 
+/** The current and previous locations of one value being checked. */
+type CheckPair = { curr: NodeLoc; prev: NodeLoc };
+
+const DATA_CHECK: CheckPair = { curr: DATA, prev: PREV };
+
 function printTypeFunction(printer: CodePrinter, name: string, refs: TypeRef[]): void {
   printFunctionBlock(printer, typeFuncName(name), ["data", "prev"], [], () => {
     printer.linesWith(
       () => printer.print("|| "),
-      refs.map((ref) => () => printRefCheck(printer, DATA, PREV, ref)),
+      refs.map((ref) => () => printRefCheck(printer, DATA_CHECK, ref)),
     );
   });
 }
@@ -323,7 +316,7 @@ function exists(loc: NodeLoc): string {
     case "prop":
       return loc.parent === null
         ? `${loc.name}!=null`
-        : `${exists(loc.parent)} && '${loc.name}' in ${address(loc.parent)}`;
+        : `${exists(loc.parent)} && ${enquote(loc.name)} in ${address(loc.parent)}`;
   }
 }
 
@@ -339,22 +332,22 @@ function hasOnly(parent: string, keys: string[]): string {
   return `${parent}.keys().hasOnly([${keys.map(enquote).join(", ")}])`;
 }
 
-function printRefCheck(printer: CodePrinter, curr: NodeLoc, prev: NodeLoc, ref: TypeRef): void {
+function printRefCheck(printer: CodePrinter, pair: CheckPair, ref: TypeRef): void {
   switch (ref.kind) {
     case "literalType":
-      printer.print(`${address(curr)} == ${ref.value}`);
+      printer.print(`${address(pair.curr)} == ${ref.value}`);
       return;
     case "inlineType":
-      printDefinitionCheck(printer, curr, prev, ref);
+      printDefinitionCheck(printer, pair, ref);
       return;
     case "listType":
-      printer.print(`${address(curr)} is list`);
+      printer.print(`${address(pair.curr)} is list`);
       return;
     case "groupType":
       printer.print("(");
       printer.indent();
       printer.return();
-      printMultiRefCheck(printer, curr, prev, ref.types);
+      printFormattedRefs(printer, pair, ref.types);
       printer.deindent();
       printer.return();
       // Upstream omits this closing paren; the rewrite fixes the invalid output
@@ -362,30 +355,24 @@ function printRefCheck(printer: CodePrinter, curr: NodeLoc, prev: NodeLoc, ref: 
       printer.print(")");
       return;
     case "tupleType":
-      printTupleCheck(printer, curr, prev, ref.elements.map(expectNode));
+      printTupleCheck(printer, pair, ref.elements.map(expectNode));
       return;
     case "legacyListType":
       printTupleCheck(
         printer,
-        curr,
-        prev,
+        pair,
         Array.from({ length: ref.size }, () => ({ required: false, types: [ref.element] })),
       );
       return;
     case "typeName":
-      printTypeNameCheck(printer, curr, prev, ref.name.name);
+      printTypeNameCheck(printer, pair, ref.name.name);
       return;
     case "error":
       throw new InternalCompilerError("cannot generate a type check from an error node");
   }
 }
 
-function printTypeNameCheck(
-  printer: CodePrinter,
-  curr: NodeLoc,
-  prev: NodeLoc,
-  name: string,
-): void {
+function printTypeNameCheck(printer: CodePrinter, pair: CheckPair, name: string): void {
   if (PRIMITIVES.has(name)) {
     switch (name) {
       case "any":
@@ -393,28 +380,23 @@ function printTypeNameCheck(
         return;
       case "null":
         // Upstream leaves a trailing space; the spec omits it (open question 4).
-        printer.print(`${address(curr)} == null`);
+        printer.print(`${address(pair.curr)} == null`);
         return;
       case "float":
-        printer.print(`(${address(curr)} is float || ${address(curr)} is int)`);
+        printer.print(`(${address(pair.curr)} is float || ${address(pair.curr)} is int)`);
         return;
       default:
-        printer.print(`${address(curr)} is ${name}`);
+        printer.print(`${address(pair.curr)} is ${name}`);
         return;
     }
   }
 
   printer.print(
-    `${typeFuncName(name)}(${address(curr)}, ${exists(prev)} ? ${address(prev)} : null)`,
+    `${typeFuncName(name)}(${address(pair.curr)}, ${exists(pair.prev)} ? ${address(pair.prev)} : null)`,
   );
 }
 
-function printDefinitionCheck(
-  printer: CodePrinter,
-  parent: NodeLoc,
-  prevParent: NodeLoc,
-  definition: InlineType,
-): void {
+function printDefinitionCheck(printer: CodePrinter, pair: CheckPair, definition: InlineType): void {
   const fields = definition.fields.map(expectNode);
   const validations = definition.validations.map(expectNode);
 
@@ -432,14 +414,14 @@ function printDefinitionCheck(
     printer.print("&& ");
   }
 
-  printKeyPresenceCheck(printer, parent, fields);
+  printKeyPresenceCheck(printer, pair.curr, fields);
   printer.return();
 
   if (fields.length > 0) {
     printer.print("&& ");
     printer.linesWith(
       () => printer.print("&& "),
-      fields.map((field) => () => printFieldCheck(printer, parent, prevParent, field)),
+      fields.map((field) => () => printFieldCheck(printer, pair, field)),
     );
   }
 }
@@ -486,90 +468,63 @@ function printKeyPresenceCheck(printer: CodePrinter, parent: NodeLoc, fields: Fi
   printer.linesWith(() => printer.print("&& "), checks);
 }
 
-function printFieldCheck(
-  printer: CodePrinter,
-  parent: NodeLoc,
-  prevParent: NodeLoc,
-  field: Field,
-): void {
-  const curr: NodeLoc = { kind: "prop", parent, name: field.name.raw };
-  const prev: NodeLoc = { kind: "prop", parent: prevParent, name: field.name.raw };
+function printFieldCheck(printer: CodePrinter, pair: CheckPair, field: Field): void {
+  const fieldPair: CheckPair = {
+    curr: { kind: "prop", parent: pair.curr, name: field.name.raw },
+    prev: { kind: "prop", parent: pair.prev, name: field.name.raw },
+  };
 
   if (field.readonly || field.const) {
-    printConstCheck(printer, curr, prev);
+    printConstCheck(printer, fieldPair);
     printer.return();
     printer.print("&& ");
   }
 
   if (field.required) {
-    printFormattedRefs(printer, curr, prev, field.types);
+    printFormattedRefs(printer, fieldPair, field.types);
     return;
   }
 
   printer.print("(");
   printer.indent();
   printer.return();
-  printer.print(`!${hasAny(address(parent), [field.name.raw])}`);
+  printer.print(`!${hasAny(address(pair.curr), [field.name.raw])}`);
   printer.return();
   printer.print("|| ");
-  printFormattedRefs(printer, curr, prev, field.types);
+  printFormattedRefs(printer, fieldPair, field.types);
   printer.deindent();
   printer.return();
   printer.print(")");
 }
 
-function printFormattedRefs(
-  printer: CodePrinter,
-  curr: NodeLoc,
-  prev: NodeLoc,
-  refs: TypeRef[],
-): void {
+function printFormattedRefs(printer: CodePrinter, pair: CheckPair, refs: TypeRef[]): void {
   if (refs.length === 1) {
-    printRefLines(printer, curr, prev, refs);
+    printRefLines(printer, pair, refs);
     return;
   }
 
   printer.print("(");
   printer.indent();
   printer.return();
-  printRefLines(printer, curr, prev, refs);
+  printRefLines(printer, pair, refs);
   printer.deindent();
   printer.line(() => printer.print(")"));
 }
 
-function printRefLines(printer: CodePrinter, curr: NodeLoc, prev: NodeLoc, refs: TypeRef[]): void {
+function printRefLines(printer: CodePrinter, pair: CheckPair, refs: TypeRef[]): void {
   printer.linesWith(
     () => printer.print("|| "),
-    refs.map((ref) => () => printRefCheck(printer, curr, prev, ref)),
+    refs.map((ref) => () => printRefCheck(printer, pair, ref)),
   );
 }
 
-function printMultiRefCheck(
-  printer: CodePrinter,
-  curr: NodeLoc,
-  prev: NodeLoc,
-  refs: TypeRef[],
-): void {
-  if (refs.length === 1) {
-    printRefLines(printer, curr, prev, refs);
-    return;
-  }
-
+function printConstCheck(printer: CodePrinter, pair: CheckPair): void {
   printer.print("(");
-  printer.indent();
-  printer.return();
-  printRefLines(printer, curr, prev, refs);
-  printer.deindent();
-  printer.line(() => printer.print(")"));
-}
-
-function printConstCheck(printer: CodePrinter, curr: NodeLoc, prev: NodeLoc): void {
-  printer.print("(");
-  printer.print(`!(${exists(prev)}) `);
+  printer.print(`!(${exists(pair.prev)}) `);
   printer.print("|| ");
-  printer.print(`${address(curr)}==${address(prev)} `);
+  printer.print(`${address(pair.curr)}==${address(pair.prev)} `);
   printer.print("|| ");
-  printer.print(`${mapDiff(address(prev), address(curr))}.changedKeys().size() == 0`);
+  printer.print(`${mapDiff(address(pair.prev), address(pair.curr))}.changedKeys().size() == 0`);
   printer.print(")");
 }
 
@@ -579,13 +534,12 @@ function mapDiff(prev: string, next: string): string {
 
 function printTupleCheck(
   printer: CodePrinter,
-  curr: NodeLoc,
-  prev: NodeLoc,
+  pair: CheckPair,
   elements: Array<Pick<TupleElement, "required" | "types">>,
 ): void {
   const maxSize = elements.length;
   const minSize = minimumTupleSize(elements);
-  const addr = address(curr);
+  const addr = address(pair.curr);
 
   printer.print("( ");
   printer.print(`${addr} is list `);
@@ -599,7 +553,7 @@ function printTupleCheck(
   printer.print("&& ");
   printer.linesWith(
     () => printer.print("&& "),
-    elements.map((element, index) => () => printTupleElement(printer, curr, prev, element, index)),
+    elements.map((element, index) => () => printTupleElement(printer, pair, element, index)),
   );
   printer.deindent();
   printer.return();
@@ -621,43 +575,37 @@ function minimumTupleSize(elements: Array<Pick<TupleElement, "required">>): numb
 
 function printTupleElement(
   printer: CodePrinter,
-  curr: NodeLoc,
-  prev: NodeLoc,
+  pair: CheckPair,
   element: Pick<TupleElement, "required" | "types">,
   index: number,
 ): void {
-  const currElement: NodeLoc = { kind: "index", parent: curr, index };
-  const prevElement: NodeLoc = { kind: "index", parent: prev, index };
+  const elementPair: CheckPair = {
+    curr: { kind: "index", parent: pair.curr, index },
+    prev: { kind: "index", parent: pair.prev, index },
+  };
 
   printer.print("(");
   printer.indent();
   printer.return();
 
   if (element.required) {
-    printer.print(exists(currElement));
+    printer.print(exists(elementPair.curr));
     printer.print(" ");
     printer.print("&& ");
   } else {
     // Upstream's double spaces are preserved (open question 38).
-    printer.print(`!(${exists(currElement)}) `);
+    printer.print(`!(${exists(elementPair.curr)}) `);
     printer.print("|| ");
     printer.print(" ");
-    printer.print(`${address(currElement)} == null `);
+    printer.print(`${address(elementPair.curr)} == null `);
     printer.print(" ");
     printer.print("|| ");
   }
 
-  printMultiRefCheck(printer, currElement, prevElement, element.types);
+  printFormattedRefs(printer, elementPair, element.types);
   printer.deindent();
   printer.return();
   printer.print(")");
-}
-
-function expectNode<T extends { kind: string }>(node: NodeOrError<T>): T {
-  if (node.kind === "error") {
-    throw new InternalCompilerError("cannot generate rules from an error node");
-  }
-  return node as T;
 }
 
 /**
@@ -706,11 +654,9 @@ class CodePrinter {
     }
   }
 
-  printIf(condition: boolean, print: () => void): void {
+  newlineIf(condition: boolean): void {
     if (condition) {
-      print();
-    } else {
-      this.print("");
+      this.return();
     }
   }
 

@@ -15,8 +15,9 @@ import type {
   TypeAlias,
   TypeRef,
 } from "../ast.js";
-import { DIAGNOSTIC_HELP, DIAGNOSTIC_MESSAGES } from "../diagnostics.js";
-import type { Cursor } from "./cursor.js";
+import { DIAGNOSTIC_CODES, DIAGNOSTIC_HELP, DIAGNOSTIC_MESSAGES } from "../diagnostics.js";
+import { isTriviaCharacter } from "../source.js";
+import { identifier, type Cursor } from "./cursor.js";
 import { parseExpr } from "./expressions.js";
 import {
   errorNode,
@@ -25,6 +26,7 @@ import {
   isOptionVarStart,
   isTopLevelStart,
   quoteFound,
+  recoverTo,
   recoverToSync,
   reportExpected,
   reportUnterminatedString,
@@ -108,7 +110,7 @@ function reportTopLevelExpected(cursor: Cursor): void {
   const found = foundAt(cursor);
 
   cursor.report({
-    code: "FW202",
+    code: DIAGNOSTIC_CODES.expectedTopLevel,
     severity: "error",
     message: DIAGNOSTIC_MESSAGES.expectedTopLevel,
     span: found.span,
@@ -225,7 +227,7 @@ function reportMissingTypeEquals(cursor: Cursor): void {
   const found = foundAt(cursor);
 
   cursor.report({
-    code: "FW102",
+    code: DIAGNOSTIC_CODES.missingEquals,
     severity: "error",
     message: DIAGNOSTIC_MESSAGES.missingTypeEquals,
     span: found.span,
@@ -337,8 +339,7 @@ function parseLetBinding(cursor: Cursor): NodeOrError<LetBinding> {
   const start = cursor.offset;
   cursor.consumeKeyword("let");
 
-  const nameExpression = parseExpr(cursor);
-  const name = letName(cursor, nameExpression);
+  const name = parseLetName(cursor);
 
   if (!cursor.expect("=")) {
     reportExpected(cursor, ["`=`"]);
@@ -357,22 +358,52 @@ function parseLetBinding(cursor: Cursor): NodeOrError<LetBinding> {
 }
 
 /**
- * Turn the parsed `let` name into an identifier-shaped node.
+ * Capture the raw `let` name up to `=` or the end of the block.
  *
- * Upstream parsed the name as an expression and could emit `let a.b = …`.
- * The rewrite keeps the raw name so the validator can report FW208; a
- * well-formed name is a plain identifier.
+ * The name is not an expression: upstream parsed it with the expression
+ * grammar, so `let true = …`, `let a.b = …`, and `let a; = …` could reach the
+ * generator. Keeping the raw text lets the validator report FW208 for all of
+ * them. Trivia inside the region is skipped so a comment before `=` does not
+ * turn a valid name into an invalid one.
  */
-function letName(cursor: Cursor, expression: Expr): Identifier {
-  const raw = cursor.source.slice(expression.span.start, expression.span.end);
-  const name = expression.kind === "var" ? expression.name : raw.trim();
+function parseLetName(cursor: Cursor): Identifier {
+  cursor.skipTrivia();
+  const start = cursor.offset;
+  let raw = "";
+  let end = start;
+  let pendingSpace = false;
 
-  return {
-    kind: "ident",
-    name,
-    raw,
-    span: expression.span,
-  };
+  while (!cursor.atEnd && cursor.current !== "=" && cursor.current !== "}") {
+    if (cursor.current === "/" && cursor.peek(1) === "/") {
+      cursor.skipTrivia();
+      pendingSpace = true;
+      continue;
+    }
+
+    if (isTriviaCharacter(cursor.current)) {
+      cursor.skipTrivia();
+      pendingSpace = true;
+      continue;
+    }
+
+    const chunkStart = cursor.offset;
+
+    if (cursor.current === '"' || cursor.current === "'") {
+      cursor.takeString();
+    } else {
+      cursor.advance();
+    }
+
+    if (raw !== "" && pendingSpace) {
+      raw += " ";
+    }
+
+    raw += cursor.source.slice(chunkStart, cursor.offset);
+    end = cursor.offset;
+    pendingSpace = false;
+  }
+
+  return { kind: "ident", name: raw, raw, span: { start, end } };
 }
 
 function parseMatch(cursor: Cursor): MatchDef {
@@ -672,25 +703,4 @@ function recoverFunctionBlock(cursor: Cursor): void {
 
     cursor.advance();
   }
-}
-
-function recoverTo(cursor: Cursor, delimiters: string[]): void {
-  while (!cursor.atEnd) {
-    cursor.skipTrivia();
-
-    if (delimiters.includes(cursor.current ?? "")) {
-      return;
-    }
-
-    if (cursor.current === '"' || cursor.current === "'") {
-      cursor.takeString();
-      continue;
-    }
-
-    cursor.advance();
-  }
-}
-
-function identifier(name: string, start: number, end: number): Identifier {
-  return { kind: "ident", name, raw: name, span: { start, end } };
 }

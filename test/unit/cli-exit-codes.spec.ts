@@ -129,6 +129,7 @@ describe("CLI compile results", () => {
         "1 │ type X = { a: string[3] }",
         "  │               ^^^^^^^^^ use a tuple: `[string, string, string]`",
         "  │",
+        "  = note: in type `X` › field `a`",
         "  = help: `T[n]` was the old fixed-length list syntax; `T[]` is an unvalidated list, and `[T, T, T]` is a tuple",
         "",
         "warning: `<string>` compiled with 1 warning",

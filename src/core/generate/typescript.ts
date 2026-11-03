@@ -1,14 +1,6 @@
-import type {
-  ErrorNode,
-  Field,
-  File,
-  InlineType,
-  NodeOrError,
-  TopLevel,
-  TupleElement,
-  TypeRef,
-} from "../ast.js";
+import type { Field, File, InlineType, TopLevel, TupleElement, TypeRef } from "../ast.js";
 import { InternalCompilerError } from "../diagnostics.js";
+import { expectNode } from "./node.js";
 
 /**
  * The hardcoded TypeScript preamble, preserved byte-for-byte from upstream
@@ -129,16 +121,4 @@ function block(indentLevel: number, items: string[]): string {
     items.map((item) => `${" ".repeat(indentLevel + 2)}${item}`).join("\n"),
     `${" ".repeat(indentLevel)}}`,
   ].join("\n");
-}
-
-function expectNode<T extends { kind: string }>(node: NodeOrError<T>): T {
-  if (isErrorNode(node)) {
-    throw new InternalCompilerError("cannot generate TypeScript from an error node");
-  }
-
-  return node;
-}
-
-function isErrorNode(node: { kind: string }): node is ErrorNode {
-  return node.kind === "error";
 }

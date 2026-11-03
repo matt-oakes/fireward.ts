@@ -11,13 +11,15 @@ import type {
   TypeRef,
 } from "./ast.js";
 import {
+  compareDiagnostics,
   DIAGNOSTIC_CODES,
   DIAGNOSTIC_HELP,
   DIAGNOSTIC_LABELS,
   DIAGNOSTIC_MESSAGES,
   type Diagnostic,
 } from "./diagnostics.js";
-import { SourceFile, type Span } from "./source.js";
+import { PRIMITIVES } from "./primitives.js";
+import { skipTrivia, SourceFile, type Span } from "./source.js";
 
 export type ValidateOptions = {
   /** The source text, used for precise spans and declaration locations. */
@@ -30,19 +32,7 @@ const READ_OPS: ReadonlySet<AllowOp> = new Set(["read", "get", "list"]);
 const WRITE_OPS: ReadonlySet<AllowOp> = new Set(["write", "create", "update"]);
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-
-const PRIMITIVES: ReadonlySet<string> = new Set([
-  "list",
-  "string",
-  "bool",
-  "timestamp",
-  "null",
-  "int",
-  "float",
-  "map",
-  "any",
-  "latlng",
-]);
+const RESERVED_LET_NAMES: ReadonlySet<string> = new Set(["true", "false", "null"]);
 
 /**
  * Validate a parsed file.
@@ -89,7 +79,7 @@ export function validate(ast: File, options: ValidateOptions = {}): Diagnostic[]
     visitTopLevel(declaration, context);
   }
 
-  return diagnostics.sort((left, right) => left.span.start - right.span.start);
+  return diagnostics.sort(compareDiagnostics);
 }
 
 type Context = {
@@ -97,6 +87,19 @@ type Context = {
   source: string | undefined;
   aliases: ReadonlyMap<string, TypeAlias>;
 };
+
+/** The enclosing type/field path for a diagnostic inside a type body. */
+type TypePath = readonly string[];
+
+const NO_TYPE_PATH: TypePath = [];
+
+function contextFor(path: TypePath): Pick<Diagnostic, "context"> {
+  return path.length === 0 ? {} : { context: `in ${path.join(" › ")}` };
+}
+
+function fieldPath(path: TypePath, field: Field): TypePath {
+  return [...path, `field \`${field.name.name}\``];
+}
 
 function firstDeclarationHelp(
   declaration: TypeAlias,
@@ -119,7 +122,7 @@ function visitTopLevel(declaration: TopLevel, context: Context): void {
     case "option":
       return;
     case "typeAlias":
-      visitTypeRefs(declaration.definition, context);
+      visitTypeRefs(declaration.definition, context, [`type \`${declaration.name.name}\``]);
       return;
     case "function":
       visitFunction(declaration, context);
@@ -140,7 +143,7 @@ function visitFunction(fn: FunctionDef, context: Context): void {
 
     const raw = binding.name.raw.trim();
 
-    if (!IDENTIFIER.test(raw)) {
+    if (!IDENTIFIER.test(raw) || RESERVED_LET_NAMES.has(raw)) {
       context.report({
         code: DIAGNOSTIC_CODES.invalidLetName,
         severity: "error",
@@ -159,7 +162,7 @@ function visitFunction(fn: FunctionDef, context: Context): void {
 
 function visitMatch(match: MatchDef, context: Context): void {
   if (match.type !== null) {
-    visitTypeRefs(match.type, context);
+    visitTypeRefs(match.type, context, NO_TYPE_PATH);
 
     for (const item of match.body) {
       if (item.kind === "allow") {
@@ -228,13 +231,10 @@ function allowOpsSpan(directive: AllowDirective, source: string | undefined): Sp
       break;
     }
 
-    if (character === " " || character === "\t" || character === "\r" || character === "\n") {
-      offset += 1;
-      continue;
-    }
+    const skipped = skipTrivia(source, offset, directive.span.end);
 
-    if (character === "/" && source[offset + 1] === "/") {
-      offset = skipComment(source, offset, directive.span.end);
+    if (skipped !== offset) {
+      offset = skipped;
       continue;
     }
 
@@ -245,52 +245,16 @@ function allowOpsSpan(directive: AllowDirective, source: string | undefined): Sp
   return end > start ? { start, end } : directive.span;
 }
 
-function skipTrivia(source: string, offset: number, limit: number): number {
-  while (offset < limit) {
-    const character = source[offset];
-
-    if (character === " " || character === "\t" || character === "\r" || character === "\n") {
-      offset += 1;
-      continue;
-    }
-
-    if (character === "/" && source[offset + 1] === "/") {
-      offset = skipComment(source, offset, limit);
-      continue;
-    }
-
-    break;
-  }
-
-  return offset;
-}
-
-function skipComment(source: string, offset: number, limit: number): number {
-  offset += 2;
-
-  while (offset < limit) {
-    const character = source[offset];
-
-    if (character === "\n" || character === "\r") {
-      break;
-    }
-
-    offset += 1;
-  }
-
-  return offset;
-}
-
-function visitTypeRefs(types: TypeRef[], context: Context): void {
+function visitTypeRefs(types: TypeRef[], context: Context, path: TypePath): void {
   for (const type of types) {
-    visitTypeRef(type, context);
+    visitTypeRef(type, context, path);
   }
 }
 
-function visitTypeRef(type: TypeRef, context: Context): void {
+function visitTypeRef(type: TypeRef, context: Context, path: TypePath): void {
   switch (type.kind) {
     case "typeName":
-      checkTypeName(type.name.name, type.span, context);
+      checkTypeName(type.name.name, type.span, context, path);
       return;
     case "literalType":
     case "error":
@@ -298,24 +262,24 @@ function visitTypeRef(type: TypeRef, context: Context): void {
     case "inlineType":
       for (const field of type.fields) {
         if (field.kind !== "error") {
-          visitField(field, context);
+          visitField(field, context, path);
         }
       }
       for (const validation of type.validations) {
         if (validation.kind !== "error") {
-          visitExpr(validation.body, context);
+          visitExpr(validation.body, context, path);
         }
       }
       return;
     case "tupleType":
       for (const element of type.elements) {
         if (element.kind !== "error") {
-          visitTypeRefs(element.types, context);
+          visitTypeRefs(element.types, context, path);
         }
       }
       return;
     case "listType":
-      visitTypeRef(type.element, context);
+      visitTypeRef(type.element, context, path);
       return;
     case "legacyListType": {
       const element = typeRefText(type.element, context.source);
@@ -327,17 +291,19 @@ function visitTypeRef(type: TypeRef, context: Context): void {
         span: type.span,
         label: DIAGNOSTIC_LABELS.legacyList(element, type.size),
         help: [DIAGNOSTIC_HELP.legacyList()],
+        ...contextFor(path),
       });
-      visitTypeRef(type.element, context);
+      visitTypeRef(type.element, context, path);
       return;
     }
     case "groupType":
-      visitTypeRefs(type.types, context);
+      visitTypeRefs(type.types, context, path);
       return;
   }
 }
 
-function visitField(field: Field, context: Context): void {
+function visitField(field: Field, context: Context, path: TypePath): void {
+  const fieldTypePath = fieldPath(path, field);
   const raw = field.name.raw;
 
   if (raw.startsWith("'") || raw.startsWith('"')) {
@@ -358,6 +324,7 @@ function visitField(field: Field, context: Context): void {
         severity: "error",
         message,
         span: field.name.span,
+        ...contextFor(fieldTypePath),
       });
     }
   }
@@ -370,10 +337,11 @@ function visitField(field: Field, context: Context): void {
       span: constKeywordSpan(field, context.source),
       label: DIAGNOSTIC_LABELS.legacyConst,
       help: [DIAGNOSTIC_HELP.legacyConst()],
+      ...contextFor(fieldTypePath),
     });
   }
 
-  visitTypeRefs(field.types, context);
+  visitTypeRefs(field.types, context, fieldTypePath);
 }
 
 /** The `const` keyword span, falling back to the whole field when unavailable. */
@@ -432,7 +400,7 @@ function typeRefText(type: TypeRef, source: string | undefined): string {
   }
 }
 
-function checkTypeName(name: string, span: Span, context: Context): void {
+function checkTypeName(name: string, span: Span, context: Context, path: TypePath): void {
   if (name === "number") {
     context.report({
       code: DIAGNOSTIC_CODES.bannedNumber,
@@ -441,6 +409,7 @@ function checkTypeName(name: string, span: Span, context: Context): void {
       span,
       label: DIAGNOSTIC_LABELS.bannedNumber,
       help: [DIAGNOSTIC_HELP.bannedNumber()],
+      ...contextFor(path),
     });
     return;
   }
@@ -456,10 +425,11 @@ function checkTypeName(name: string, span: Span, context: Context): void {
     span,
     label: DIAGNOSTIC_LABELS.unknownType,
     help: [DIAGNOSTIC_HELP.unknownType(name)],
+    ...contextFor(path),
   });
 }
 
-function visitExpr(expr: Expr, context: Context): void {
+function visitExpr(expr: Expr, context: Context, path: TypePath = NO_TYPE_PATH): void {
   switch (expr.kind) {
     case "number":
       if (expr.numberKind === "int" && !Number.isSafeInteger(expr.value)) {
@@ -474,6 +444,7 @@ function visitExpr(expr: Expr, context: Context): void {
           label: `found \`${text}\``,
           found: text,
           help: [DIAGNOSTIC_HELP.unsafeInteger()],
+          ...contextFor(path),
         });
       }
       return;
@@ -484,48 +455,48 @@ function visitExpr(expr: Expr, context: Context): void {
     case "error":
       return;
     case "group":
-      visitExpr(expr.expr, context);
+      visitExpr(expr.expr, context, path);
       return;
     case "unary":
-      visitExpr(expr.operand, context);
+      visitExpr(expr.operand, context, path);
       return;
     case "binary":
-      visitExpr(expr.left, context);
-      visitExpr(expr.right, context);
+      visitExpr(expr.left, context, path);
+      visitExpr(expr.right, context, path);
       return;
     case "ternary":
-      visitExpr(expr.cond, context);
-      visitExpr(expr.then, context);
-      visitExpr(expr.else, context);
+      visitExpr(expr.cond, context, path);
+      visitExpr(expr.then, context, path);
+      visitExpr(expr.else, context, path);
       return;
     case "call":
       for (const argument of expr.args) {
-        visitExpr(argument, context);
+        visitExpr(argument, context, path);
       }
       return;
     case "index":
-      visitExpr(expr.object, context);
-      visitExpr(expr.index, context);
+      visitExpr(expr.object, context, path);
+      visitExpr(expr.index, context, path);
       if (expr.rangeEnd !== null) {
-        visitExpr(expr.rangeEnd, context);
+        visitExpr(expr.rangeEnd, context, path);
       }
       return;
     case "list":
       for (const element of expr.elements) {
-        visitExpr(element, context);
+        visitExpr(element, context, path);
       }
       return;
     case "map":
       for (const entry of expr.entries) {
         if (entry.kind !== "error") {
-          visitExpr(entry.value, context);
+          visitExpr(entry.value, context, path);
         }
       }
       return;
     case "path":
       for (const part of expr.parts) {
         if (part.kind === "pathInterpolation") {
-          visitExpr(part.expr, context);
+          visitExpr(part.expr, context, path);
         }
       }
       return;

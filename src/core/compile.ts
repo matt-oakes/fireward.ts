@@ -1,5 +1,5 @@
 import type { File } from "./ast.js";
-import { InternalCompilerError, type Diagnostic } from "./diagnostics.js";
+import { compareDiagnostics, InternalCompilerError, type Diagnostic } from "./diagnostics.js";
 import { generateRules } from "./generate/rules.js";
 import { generateTypeScript } from "./generate/typescript.js";
 import { parse } from "./parser/index.js";
@@ -30,7 +30,7 @@ export function compile(source: string, options: CompileOptions): CompileResult 
   const validateOptions =
     options.fileName === undefined ? { source } : { source, fileName: options.fileName };
   const allDiagnostics = [...diagnostics, ...validate(ast, validateOptions)].sort(
-    (left, right) => left.span.start - right.span.start,
+    compareDiagnostics,
   );
 
   if (allDiagnostics.some((diagnostic) => diagnostic.severity === "error")) {

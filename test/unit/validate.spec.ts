@@ -324,6 +324,97 @@ describe("FW208 invalid let names", () => {
       expect(validateSource(source)).toEqual([]);
     }
   });
+
+  it("rejects reserved words as let names", () => {
+    for (const name of ["true", "false", "null"]) {
+      const source = `function f() { let ${name} = 1; return 1 }`;
+      const diagnostic = onlyDiagnostic(source, "FW208");
+
+      expect(diagnostic.label).toBe(`found \`${name}\``);
+      expect(diagnostic.span).toEqual({
+        start: source.indexOf(name),
+        end: source.indexOf(name) + name.length,
+      });
+    }
+  });
+
+  it("rejects a let name with a stray semicolon", () => {
+    const source = "function f() { let a; = 1; return 1 }";
+    const diagnostic = onlyDiagnostic(source, "FW208");
+    const start = source.indexOf("a;");
+
+    expect(diagnostic.label).toBe("found `a;`");
+    expect(diagnostic.span).toEqual({ start, end: start + "a;".length });
+  });
+
+  it("rejects a literal let name", () => {
+    const source = 'function f() { let "a" = 1; return 1 }';
+
+    expect(onlyDiagnostic(source, "FW208").label).toBe('found `"a"`');
+  });
+
+  it("accepts trivia between the let name and =", () => {
+    const source = "function f() { let a // the name\n = 1; return a }";
+
+    expect(validateSource(source)).toEqual([]);
+  });
+
+  it("does not emit output for an invalid let name", () => {
+    const result = compile("function f() { let true = 1; return 1 }", { language: "rules" });
+
+    expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["FW208"]);
+    expect(result.output).toBeUndefined();
+  });
+});
+
+describe("diagnostic context", () => {
+  it("names the enclosing type for a top-level type reference", () => {
+    const source = "type X = Missing";
+
+    expect(onlyDiagnostic(source, "FW204").context).toBe("in type `X`");
+  });
+
+  it("names the enclosing type and field for a field type reference", () => {
+    const source = "type X = { a: Missing }";
+
+    expect(onlyDiagnostic(source, "FW204").context).toBe("in type `X` › field `a`");
+  });
+
+  it("includes the full path for nested inline types", () => {
+    const source = "type X = { a: { b: Missing } }";
+
+    expect(onlyDiagnostic(source, "FW204").context).toBe("in type `X` › field `a` › field `b`");
+  });
+
+  it("keeps the enclosing field path through tuples, lists, and groups", () => {
+    for (const type of ["[Missing]", "Missing[]", "(Missing | string)"]) {
+      const source = `type X = { a: ${type} }`;
+
+      expect(onlyDiagnostic(source, "FW204").context).toBe("in type `X` › field `a`");
+    }
+  });
+
+  it("sets context for FW206, FW207, FW301, and FW302", () => {
+    const cases: Array<[string, string]> = [
+      ["type X = { a: number }", "in type `X` › field `a`"],
+      ['type X = { "a/b": string }', "in type `X` › field `a/b`"],
+      ["type X = { a: string[3] }", "in type `X` › field `a`"],
+      ["type X = { a: const string }", "in type `X` › field `a`"],
+    ];
+
+    for (const [source, context] of cases) {
+      const diagnostics = validateSource(source);
+
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]?.context).toBe(context);
+    }
+  });
+
+  it("leaves context unset outside type bodies", () => {
+    const source = "match /x is Missing {}";
+
+    expect(onlyDiagnostic(source, "FW204").context).toBeUndefined();
+  });
 });
 
 describe("FW209 unsafe integer literals", () => {
