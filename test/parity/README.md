@@ -94,6 +94,12 @@ rewrite reports absolute spans and expected sets instead.
 - The `number` and quoted-field-name assertions are moved to AST acceptance:
   FW206 and FW207 are semantic checks in `validate.ts` (spec §4.9), so the
   parser must build the nodes and the validator reports them.
+- FW203 (read+write on a typed path) is a semantic error. Two vendored fixtures
+  contain the upstream pattern and therefore do not compile:
+  `test/e2e/wards/arraysAndTuples.ward` (four typed paths) and
+  `test/parity/fixtures/upstream/complete.ward` (the typed `/users/{userId}`
+  path). The e2e/parity harness must expect the diagnostic or use a derived
+  copy; the vendored files stay byte-for-byte.
 - 6 `escape` tests are skipped: they target `Combinators.escape`, which has no
   equivalent. The only escape rule that survives (`\<delim>` inside a quoted
   string) is covered by `test/unit/cursor.spec.ts` and the string literal tests.
