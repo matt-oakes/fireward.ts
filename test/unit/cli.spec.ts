@@ -33,7 +33,12 @@ async function makeTempDir(): Promise<string> {
 
 function createIO(
   input = "",
-  options: { stdinIsTTY?: boolean; cwd?: string } = {},
+  options: {
+    stdinIsTTY?: boolean;
+    stderrIsTTY?: boolean;
+    cwd?: string;
+    env?: NodeJS.ProcessEnv;
+  } = {},
 ): { io: RunIO; captured: { stdout: string; stderr: string } } {
   const captured = { stdout: "", stderr: "" };
   const io: RunIO = {
@@ -51,8 +56,9 @@ function createIO(
       },
     },
     stdinIsTTY: options.stdinIsTTY ?? false,
-    stderrIsTTY: false,
+    stderrIsTTY: options.stderrIsTTY ?? false,
     ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+    ...(options.env === undefined ? {} : { env: options.env }),
   };
 
   return { io, captured };
@@ -273,6 +279,134 @@ describe("CLI I/O errors", () => {
     expect(code).toBe(2);
     expect(captured.stdout).toBe("");
     expect(captured.stderr).toContain("error: could not write `out`:");
+  });
+});
+
+describe("CLI diagnostic rendering", () => {
+  it("writes the full rustc-style frame to stderr", async () => {
+    const { io, captured } = createIO();
+
+    const code = await run(["-s", "???"], io);
+
+    expect(code).toBe(1);
+    expect(captured.stdout).toBe("");
+    expect(captured.stderr).toBe(
+      [
+        "error[FW202]: expected a top-level declaration",
+        "  ┌─ <string>:1:1",
+        "  │",
+        "1 │ ???",
+        "  │ ^ found `?`",
+        "  │",
+        "  = help: top-level declarations are `type`, `function`, `match`, and option variables; the `service cloud.firestore` wrapper is added automatically",
+        "",
+        "error: could not compile `<string>` (1 error)",
+        "note: no rules or types were written",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("writes a warning frame and warning summary, then still writes output", async () => {
+    const { io, captured } = createIO();
+
+    const code = await run(["-s", "type X = { a: string[3] }"], io);
+
+    expect(code).toBe(0);
+    expect(captured.stdout).toBe(EMPTY_RULES);
+    expect(captured.stderr).toBe(
+      [
+        "warning[FW301]: `string[3]` is deprecated",
+        "  ┌─ <string>:1:15",
+        "  │",
+        "1 │ type X = { a: string[3] }",
+        "  │               ^^^^^^^^^ use a tuple: `[string, string, string]`",
+        "  │",
+        "  = help: `T[n]` was the old fixed-length list syntax; `T[]` is an unvalidated list, and `[T, T, T]` is a tuple",
+        "",
+        "warning: `<string>` compiled with 1 warning",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("counts multiple errors and warnings in the summary", async () => {
+    const { io, captured } = createIO();
+
+    const code = await run(["-s", "type A = { x: string[3], y: Missing }"], io);
+
+    expect(code).toBe(1);
+    expect(captured.stderr).toContain("error: could not compile `<string>` (1 error, 1 warning)");
+    expect(captured.stderr).toContain("note: no rules or types were written");
+  });
+
+  it("adds ANSI colour when stderr is a TTY", async () => {
+    const { io, captured } = createIO("", { stderrIsTTY: true, env: {} });
+
+    const code = await run(["-s", "???"], io);
+
+    expect(code).toBe(1);
+    expect(captured.stderr).toContain("\u001b[31m");
+    expect(captured.stderr).toContain("\u001b[36m");
+    expect(captured.stdout).toBe("");
+  });
+
+  it("respects NO_COLOR even on a TTY", async () => {
+    for (const value of ["", "1"]) {
+      const { io, captured } = createIO("", {
+        stderrIsTTY: true,
+        env: { NO_COLOR: value },
+      });
+
+      const code = await run(["-s", "???"], io);
+
+      expect(code).toBe(1);
+      expect(captured.stderr).not.toContain("\u001b[");
+    }
+  });
+
+  it("never writes colour to stdout", async () => {
+    const { io, captured } = createIO("", { stderrIsTTY: true, env: {} });
+
+    const code = await run(["-s", "type X = { a: string[3] }"], io);
+
+    expect(code).toBe(0);
+    expect(captured.stderr).toContain("\u001b[33m");
+    expect(captured.stdout).toBe(EMPTY_RULES);
+    expect(captured.stdout).not.toContain("\u001b[");
+  });
+
+  it("never writes colour to -o output", async () => {
+    const dir = await makeTempDir();
+    const { io, captured } = createIO("", {
+      cwd: dir,
+      stderrIsTTY: true,
+      env: {},
+    });
+
+    const code = await run(["-s", "type X = { a: string[3] }", "-o", "out.rules"], io);
+
+    expect(code).toBe(0);
+    expect(captured.stdout).toBe("");
+    expect(captured.stderr).toContain("\u001b[33m");
+    expect(await readFile(join(dir, "out.rules"), "utf8")).not.toContain("\u001b[");
+  });
+
+  it("leaves -o untouched and stdout empty on coloured errors", async () => {
+    const dir = await makeTempDir();
+    await writeFile(join(dir, "out.rules"), "original", "utf8");
+    const { io, captured } = createIO("", {
+      cwd: dir,
+      stderrIsTTY: true,
+      env: {},
+    });
+
+    const code = await run(["-s", "???", "-o", "out.rules"], io);
+
+    expect(code).toBe(1);
+    expect(captured.stdout).toBe("");
+    expect(captured.stderr).toContain("\u001b[31m");
+    expect(await readFile(join(dir, "out.rules"), "utf8")).toBe("original");
   });
 });
 
