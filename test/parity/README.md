@@ -45,6 +45,15 @@ older generator. Do not use it as a golden.
 inventory, the nine-plus-nine fixture counts, the smoke corpus size, and the
 absence of Haskell source.
 
+### TypeScript trailing newlines
+
+Spec §3.2's "no trailing newline" rule describes the rules generator and the
+CLI's write of that string. The TypeScript generator mirrors upstream
+`joinLines`: every non-type top-level declaration contributes a newline, so the
+committed `test/e2e/wards/*.ts` snapshots end with blank lines (for example,
+`const.ts` ends with six). `test/parity/ts-generator.spec.ts` compares every
+snapshot byte-for-byte and fails with a diff rather than rewriting it.
+
 ## Ported / skipped / replaced
 
 Seeded from `docs/spec.md` §7.4. The table is completed as each suite is
@@ -58,7 +67,7 @@ difference — that would need a `docs/deviations.md` entry.
 | `ExprParserSpec`    | 53   | **Ported** 44 round-trip assertions (43 unique inputs; upstream repeats one) and 2 AST assertions in `test/parity/expr-parser.spec.ts`. 6 error-position assertions **replaced** by `test/unit/expression-diagnostics.spec.ts`; the `passes for now` placeholder is **skipped**.                  |
 | `RuleParserSpec`    | 58   | **Ported** 31 AST-equality assertions to the new node shapes in `test/parity/rule-parser.spec.ts`. 11 parser error assertions **replaced** by diagnostics tests; the `number` and quoted-field-name assertions moved to AST acceptance for FW206/FW207; 6 `escape` tests **skipped** (dead code). |
 | `RuleGeneratorSpec` | 27   | **Ported** all 26 exact-output goldens in `test/parity/rule-generator.spec.ts`, including the two typed-path goldens (`match x is X …`), `indent.ward`/`indent.rules`, and the smoke compile. The error assertion is **replaced** by a diagnostics test.                                          |
-| `TSGeneratorSpec`   | 8    | **Ported** exact-output goldens, including `integration/wards/*.ts`.                                                                                                                                                                                                                              |
+| `TSGeneratorSpec`   | 8    | **Ported** all 8 exact-output goldens in `test/parity/ts-generator.spec.ts`, plus the byte-for-byte `test/e2e/wards/*.ts` snapshot comparison and the smoke TS compile.                                                                                                                           |
 | `LocSpec`           | 6    | **Skipped.** Tests dead location-diffing code.                                                                                                                                                                                                                                                    |
 | `LogicPrinterSpec`  | 2    | **Skipped.** Tests an unused pretty-printer.                                                                                                                                                                                                                                                      |
 | `RuleLangSpec`      | 1    | **Skipped.** Tests an internal CodePrinter that the rewrite does not have.                                                                                                                                                                                                                        |
