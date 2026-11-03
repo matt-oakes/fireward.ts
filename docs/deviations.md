@@ -2,7 +2,7 @@
 
 Every intentional difference between original Fireward (`fireward` 2.0.19, upstream commit `ac14c5fa21596a10a15ede30a7b7fb737a4aee8d`) and Fireward.ts is recorded here. The policy is: **CLI footguns and known bugs are fixed loudly; generated-output quirks are preserved.** If a change is not in this ledger, it is not intentional.
 
-The ledger is normative alongside [the implementation spec](./spec.md). Each entry records the original behaviour, the rewrite's behaviour, why, and the tests or fixtures that pin it.
+The ledger is normative alongside [the implementation spec](./spec.md). Each entry records the original behaviour, the rewrite's behaviour, why, and the tests or fixtures that pin it. This is the final ledger for the 1.0.0 compatibility promise.
 
 ## Summary
 
@@ -43,84 +43,84 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Original:** `Main.hs` prints the error to stderr and exits 0. A broken `.ward` file looks like success to a build pipeline.
 - **Rewrite:** Any error diagnostic exits **1**, stdout is empty, and `-o` is untouched.
 - **Why:** The original's most damaging footgun. CI must fail when compilation fails.
-- **Pinned by:** `test/unit/cli-exit-codes.spec.ts`, `test/unit/cli-io.spec.ts`.
+- **Affected tests:** `test/unit/cli-exit-codes.spec.ts`, `test/unit/cli-io.spec.ts`.
 
 ### D02 — Unknown flags are rejected
 
 - **Original:** `getOpt` errors are computed but discarded by `Main.hs`; unknown flags are silently ignored. The README's Docker example relies on this (`-c` is swallowed).
 - **Rewrite:** Unknown flags print a usage error to stderr and exit **2**.
 - **Why:** A typo must not silently compile the wrong thing.
-- **Pinned by:** `test/unit/cli-args.spec.ts`.
+- **Affected tests:** `test/unit/cli-args.spec.ts`.
 
 ### D03 — Help goes to stdout
 
 - **Original:** `-h` prints `usageInfo` to **stderr**.
 - **Rewrite:** `-h` prints help to **stdout** and exits 0.
 - **Why:** Help is requested output, not an error; it should be pipeable.
-- **Pinned by:** `test/unit/cli-help.spec.ts`.
+- **Affected tests:** `test/unit/cli-help.spec.ts`.
 
 ### D04 — Positional arguments are rejected
 
 - **Original:** `getOpt` returns `nonOptions`; `Main.hs` ignores them.
 - **Rewrite:** Any positional argument prints a usage error and exits **2**.
 - **Why:** A stray argument is a mistake, not something to ignore.
-- **Pinned by:** `test/unit/cli-args.spec.ts`.
+- **Affected tests:** `test/unit/cli-args.spec.ts`.
 
 ### D05 — `-i` and `-s` are mutually exclusive
 
 - **Original:** Options are folded in order; the last of `-i`/`-s` wins.
 - **Rewrite:** Supplying both is a usage error, exit **2**.
 - **Why:** Two inputs is ambiguous; silently picking one hides the mistake.
-- **Pinned by:** `test/unit/cli-args.spec.ts`.
+- **Affected tests:** `test/unit/cli-args.spec.ts`.
 
 ### D06 — Unknown languages are usage errors
 
 - **Original:** Prints `Specified language "x"not recognized.` to stderr and exits 0.
 - **Rewrite:** Prints ``error: unknown language `x`; expected `rules`, `typescript`, or `ts` `` and exits **2**.
 - **Why:** Fail loudly; the original message also had a missing space and a zero exit.
-- **Pinned by:** `test/unit/cli-args.spec.ts`.
+- **Affected tests:** `test/unit/cli-args.spec.ts`.
 
 ### D07 — TTY stdin is an error
 
 - **Original:** With no `-i`/`-s`, reads stdin; on a terminal it blocks until EOF.
 - **Rewrite:** If stdin is a TTY and no input flag is given, print a usage error and exit **2**.
 - **Why:** A CLI that appears to hang is a bad first experience; piping or `-i` is explicit.
-- **Pinned by:** `test/unit/cli-io.spec.ts` (TTY simulation).
+- **Affected tests:** `test/unit/cli-io.spec.ts` (TTY simulation).
 
 ### D08 — `-` means stdin/stdout
 
 - **Original:** `-i -` tries to read a file named `-`; `-o -` writes a file named `-`.
 - **Rewrite:** `-i -` reads stdin; `-o -` writes stdout. A literal file named `-` is not addressable in v1.
 - **Why:** Standard CLI convention; makes pipelines explicit.
-- **Pinned by:** `test/unit/cli-io.spec.ts`.
+- **Affected tests:** `test/unit/cli-io.spec.ts`.
 
 ### D09 — Internal errors exit 70
 
 - **Original:** No internal-error concept; unexpected failures surface as Haskell exceptions or generic messages, often with exit 0.
 - **Rewrite:** `InternalCompilerError` is caught by the CLI, rendered as `FW900` with a "this is a bug; please report it" help line, and exits **70**.
 - **Why:** Distinguish "your `.ward` is broken" (1) from "the compiler is broken" (70) in CI. This supersedes the earlier decision to use exit 2 for `FW9xx`; the message contract is unchanged.
-- **Pinned by:** `test/unit/cli-internal-error.spec.ts`, `test/unit/render.spec.ts`.
+- **Affected tests:** `test/unit/cli-internal-error.spec.ts`, `test/unit/render.spec.ts`.
 
 ### D10 — IO errors are reported cleanly
 
 - **Original:** `readFile`/`writeFile` exceptions escape; the user sees a Haskell callstack.
 - **Rewrite:** Catch read/write failures, print ``error: could not read `path`: <reason>`` or ``error: could not write `path`: <reason>``, and exit **2**.
 - **Why:** Actionable errors, no callstack.
-- **Pinned by:** `test/unit/cli-io.spec.ts`.
+- **Affected tests:** `test/unit/cli-io.spec.ts`.
 
 ### D23 — `-V` prints the new package version
 
 - **Original:** Prints `2.0.19` from Cabal's `Paths_fireward`.
 - **Rewrite:** Prints the `fireward.ts` package version (for example `1.0.0`).
 - **Why:** It is a different package with its own release line.
-- **Pinned by:** `test/unit/cli-help.spec.ts`.
+- **Affected tests:** `test/unit/cli-help.spec.ts`, `test/unit/package.spec.ts` (version sync with `package.json`).
 
 ### D24 — New help text
 
 - **Original:** `usageInfo` output, including the original flag descriptions.
 - **Rewrite:** A new help text with usage, flags, exit codes, and examples.
 - **Why:** The old text omits exit codes and the fixed behaviours; the new text is part of the CLI contract.
-- **Pinned by:** `test/unit/cli-help.spec.ts`.
+- **Affected tests:** `test/unit/cli-help.spec.ts`.
 
 ---
 
@@ -131,22 +131,21 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Original:** One error per file, ever. Positions are additive deltas and are frequently wrong (`failWith` always reports `(0,0)`). No source excerpt, no caret, no expected/found. The two catch-all messages are `Could not parse on\n  on line N, column M` (with the doubled "on") and `Unexpected parser error.` with no location.
 - **Rewrite:** Structured `Diagnostic` values with absolute spans, stable codes, expected/found, source excerpts, carets, help lines, and multi-error recovery. All errors in one run, in source order, no cap. Rustc-style frames (variant A).
 - **Why:** This is the pain the rewrite exists to fix.
-- **Pinned by:** `test/unit/render.spec.ts`, `test/unit/diagnostics.spec.ts`, `test/unit/recovery.spec.ts`; the eight prototype cases from the diagnostics design.
-- **Replaced tests:** upstream `ExprParserSpec` and `RuleParserSpec` error-position assertions are not ported; their positions encode the bug. They are replaced by diagnostics tests.
+- **Affected tests:** `test/unit/render.spec.ts`, `test/unit/parser-diagnostics.spec.ts`, `test/unit/expression-diagnostics.spec.ts`, `test/unit/recovery.spec.ts`; the eight prototype cases from the diagnostics design. Upstream `ExprParserSpec` and `RuleParserSpec` error-position assertions are **replaced**, not ported; their positions encode the bug.
 
 ### D12 — Stable `FW` codes
 
 - **Original:** No codes; hardcoded English strings, some with typos (`Validation expressiom missing body`, `withBoilderplate`).
 - **Rewrite:** Stable `FW1xx` syntax, `FW2xx` semantic, `FW3xx` warning, `FW9xx` internal codes. Codes are public API; new codes are additive, changing a code's meaning is major.
 - **Why:** Machine-readable diagnostics for tooling, tests, and future LSP/`--json`.
-- **Pinned by:** `test/unit/diagnostics.spec.ts`, `docs/spec.md` Appendix A.
+- **Affected tests:** `test/unit/parser-diagnostics.spec.ts`, `test/unit/expression-diagnostics.spec.ts`, `test/unit/validate.spec.ts`, `test/unit/render.spec.ts`, `test/unit/cli-exit-codes.spec.ts`; the registry in `src/core/diagnostics.ts` and `docs/spec.md` Appendix A.
 
 ### D13 — Warning tier for legacy spellings
 
 - **Original:** `Warning`/`parserWarnings` machinery exists but is never created or read. `T[n]` and `const` compile silently.
 - **Rewrite:** `FW301` (`T[n]` deprecated) and `FW302` (`const` deprecated) are warnings: exit 0, output written, warnings on stderr.
 - **Why:** Nudge migration without breaking existing files. `T[n]` still desugars to a tuple; `const` still means write-once.
-- **Pinned by:** `test/unit/validate.spec.ts`, `test/unit/cli-exit-codes.spec.ts`.
+- **Affected tests:** `test/unit/validate.spec.ts`, `test/unit/cli-exit-codes.spec.ts`, `test/unit/render.spec.ts`.
 
 ---
 
@@ -157,36 +156,36 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Original:** `allow read, write` on a typed path augments the directive with `is______PathType(request.resource.data, …)`, which reads `request.resource` on a read and produces `resource is undefined` at runtime (upstream issue #37). The maintainer's stated plan was to make read+write on one directive a compile error.
 - **Rewrite:** `FW203` fires when a **typed** path's `allow` directive mixes read-ish (`read`, `get`, `list`) with write-ish (`write`, `create`, `update`) operations. `delete` is neither for this check. Untyped `allow read, write` remains valid.
 - **Why:** Fix the bug without breaking the 74 KB corpus, which contains untyped `allow read, write` throughout. The narrowing is deliberate; the message names the actual operations.
-- **Pinned by:** `test/unit/validate.spec.ts`, `test/e2e/` (typed-path cases), `test/parity/fixtures/upstream/smoke-test.ward`.
+- **Affected tests:** `test/unit/validate.spec.ts`, `test/unit/rules-generator.spec.ts`, `test/e2e/test/smoke.spec.ts` (the vendored fixture still produces four FW203 errors), `test/parity/fixtures/upstream/smoke-test.ward`.
 
 ### D15 — Unknown type names are errors
 
 - **Original:** A reference to an undeclared type emits a call to an undefined `is____X` function, producing invalid rules (and an invalid TS type reference).
 - **Rewrite:** `FW204` error, with a help line to declare the type.
 - **Why:** The output could never work; fail at compile time.
-- **Pinned by:** `test/unit/validate.spec.ts`.
+- **Affected tests:** `test/unit/validate.spec.ts`.
 
 ### D16 — Duplicate type names are errors
 
 - **Original:** Two `type X` declarations emit two `function is____X` definitions, producing invalid or shadowed rules.
 - **Rewrite:** `FW205` error; the help line points at the first declaration.
 - **Why:** The output is ambiguous and invalid.
-- **Pinned by:** `test/unit/validate.spec.ts`.
+- **Affected tests:** `test/unit/validate.spec.ts`.
 
 ### D17 — Invalid `let` names are errors
 
 - **Original:** `_funcVarDef` parses the `let` name as an expression, so `let a.b = …` can be emitted as an invalid rules `let` line.
 - **Rewrite:** `FW208` error; `let` names must be identifiers.
 - **Why:** The original could generate rules that do not parse.
-- **Pinned by:** `test/unit/validate.spec.ts`, `test/parity/rule-parser.spec.ts` (translated AST cases).
+- **Affected tests:** `test/unit/validate.spec.ts`, `test/parity/rule-parser.spec.ts` (translated AST cases).
 
 ### D18 — Numeric model
 
 - **Original:** Float literals are 32-bit Haskell `Float`; integer literals are `Int` rounded through `Float`. Printing uses Haskell `show`. Large integers lose precision silently.
 - **Rewrite:** Float literals are JavaScript doubles (no float32 rounding); integer literals must be safe integers (`FW209` otherwise). Printing uses a deterministic shortest-round-trip formatter that always includes a decimal point or exponent, with Haskell-shaped `e` notation.
 - **Why:** More correct numeric behaviour; the precision change is accepted as minor. The formatter keeps output stable and readable.
-- **Pinned by:** `test/unit/numeric.spec.ts`, `test/parity/expr-parser.spec.ts` (round-trip cases), `test/parity/rule-generator.spec.ts`.
-- **Note:** This is the one place where a literal's value can differ from upstream for high-precision input. The migration guide calls it out.
+- **Affected tests:** `test/unit/numeric.spec.ts`, `test/unit/validate.spec.ts` (FW209), `test/parity/expr-parser.spec.ts` (round-trip cases), `test/parity/rule-generator.spec.ts`.
+- **Note:** This is the one place where a literal's value can differ from upstream for high-precision input. The [migration guide](./migration.md#numeric-model) calls it out.
 
 ---
 
@@ -197,7 +196,7 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Original:** `integration/wards/arraysAndTuples.ward` has four typed paths with `allow read, write: true`. Upstream's generator emits one directive with the path type check, so reads fail at runtime (upstream issue #37). Upstream's e2e suite only writes to these paths.
 - **Rewrite:** The vendored fixture is untouched (byte-for-byte). `test/e2e/util/rules.ts` compiles a derived source for this one fixture, splitting each `allow read, write` into `allow read: true;` and `allow write: true;`. The write directive keeps the generated `is______PathType` check; the read directive is untyped. The suite's behavioural assertions are unchanged.
 - **Why:** FW203 (D14) makes the vendored fixture uncompilable. The adaptation lets the upstream behavioural suite run without weakening the compiler or editing the fixture. Reads on these paths are not exercised by the upstream suite; the adaptation is scoped to this fixture and guarded by a replacement-count check.
-- **Pinned by:** `test/e2e/test/smoke.spec.ts` (the vendored fixture still produces exactly four FW203 errors; the derived source compiles), `test/e2e/util/rules.ts`, `test/e2e/README.md`.
+- **Affected tests:** `test/e2e/test/smoke.spec.ts` (the vendored fixture still produces exactly four FW203 errors; the derived source compiles), `test/e2e/util/rules.ts`, `test/e2e/README.md`.
 
 ---
 
@@ -208,28 +207,28 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Original:** npm package `fireward` (a JS shim) spawning prebuilt `fireward-osx`/`fireward-linux`/`fireward.exe` binaries; a Docker image; no library API.
 - **Rewrite:** npm package `fireward.ts`, Node `>=22`, pure TypeScript/JavaScript, dual ESM/CJS library, ESM CLI, binary name `fireward`. No native binaries, no Docker image in v1.
 - **Why:** Maintainability and portability; the rewrite is the successor package, not a takeover of the old name.
-- **Pinned by:** `package.json`, `pnpm pack --dry-run` in CI, `test/unit/cli-*`.
+- **Affected tests:** `test/unit/package.spec.ts`, `test/unit/cli-*.spec.ts`; packaging is checked with `pnpm pack --dry-run`.
 
 ### D20 — Versioning
 
 - **Original:** `fireward` 2.0.19, last published 2021.
 - **Rewrite:** `0.x` during implementation; `1.0.0-beta.1` when the oracle is green; `1.0.0` after a soak. `1.0.0` means semantic parity with 2.0.19, not byte-identical output.
 - **Why:** A new package with a deliberate compatibility promise; pre-1.0 signals the oracle is not yet green.
-- **Pinned by:** `docs/spec.md` §2.4, release workflow.
+- **Affected tests:** `test/unit/package.spec.ts` (version and package metadata), `docs/spec.md` §2.4.
 
 ### D21 — Public library API
 
 - **Original:** No library API; the CLI is the only surface.
 - **Rewrite:** `parse(source) → { ast, diagnostics }` and `compile(source, { language }) → { ast, diagnostics, output? }`, plus types and `InternalCompilerError`.
 - **Why:** The LSP/editor seam and testability; the CLI is a thin view over the core.
-- **Pinned by:** `test/unit/api.spec.ts`, `src/index.ts`.
+- **Affected tests:** `test/unit/api.spec.ts`, `src/index.ts`.
 
 ### D22 — Migration docs, no codemod
 
 - **Original:** No migration story; the project is dormant.
 - **Rewrite:** `docs/migration.md` covers install, same flags, behaviour changes, warnings, numeric model, Docker, and versioning. No codemod.
 - **Why:** The public-successor audience needs a clear upgrade path; valid `.ward` files are source-compatible, so a codemod would add little.
-- **Pinned by:** `docs/migration.md`.
+- **Affected tests:** `test/unit/docs.spec.ts` (link and content checks), `docs/migration.md`.
 
 ---
 
