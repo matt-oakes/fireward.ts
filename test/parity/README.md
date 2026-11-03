@@ -1,8 +1,8 @@
 # Parity oracle
 
 The parity oracle is the upstream Fireward test suite, ported to vitest. This
-directory holds the vendored fixtures and, in later slices, the ported golden
-tests. The rewrite's own tests live in `test/unit/`.
+directory holds the vendored fixtures and the ported golden tests. The rewrite's
+own tests live in `test/unit/`.
 
 ## Upstream provenance
 
@@ -56,10 +56,11 @@ snapshot byte-for-byte and fails with a diff rather than rewriting it.
 
 ## Ported / skipped / replaced
 
-Seeded from `docs/spec.md` §7.4. The table is completed as each suite is
-ported; a skipped test must be justified by dead code, a different
-architecture, or a replaced assertion. No skip may hide a behavioural
-difference — that would need a `docs/deviations.md` entry.
+This table is complete: every upstream suite is accounted for. It is seeded
+from `docs/spec.md` §7.4 and finalized against the upstream `test/` directory at
+the pinned commit. A skipped test must be justified by dead code, a different
+architecture, or a replaced assertion. No skip hides a behavioural difference —
+that would need a `docs/deviations.md` entry.
 
 | Upstream suite      | ~its | Disposition                                                                                                                                                                                                                                                                                       |
 | ------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,7 +73,13 @@ difference — that would need a `docs/deviations.md` entry.
 | `LogicPrinterSpec`  | 2    | **Skipped.** Tests an unused pretty-printer.                                                                                                                                                                                                                                                      |
 | `RuleLangSpec`      | 1    | **Skipped.** Tests an internal CodePrinter that the rewrite does not have.                                                                                                                                                                                                                        |
 | `OptionParserSpec`  | 1    | **Skipped.** Upstream is a single placeholder assertion (`1 \`shouldBe\` 1`); there is no option-parser behaviour to port. The rewrite's CLI contract is covered by `test/unit/cli-args.spec.ts` and the CLI suites (see below).                                                                  |
-| `integration/` e2e  | ~64  | **Adopted** with refreshed deps and a patched harness.                                                                                                                                                                                                                                            |
+| `integration/` e2e  | ~64  | **Adopted** with refreshed deps and a patched harness. The nine behavioural specs live in `test/e2e/test/`; see `test/e2e/README.md`.                                                                                                                                                             |
+
+The upstream `test/` directory contains `ParserSpec`, `ExprParserSpec`,
+`RuleParserSpec`, `RuleGeneratorSpec`, `TSGeneratorSpec`, `LocSpec`,
+`LogicPrinterSpec`, `RuleLangSpec`, and `OptionParserSpec`; the `integration/`
+directory supplies the e2e suite. Every one is listed above. The upstream
+`Spec.hs` runner is not a suite and has no tests of its own.
 
 ### ParserSpec skip
 
