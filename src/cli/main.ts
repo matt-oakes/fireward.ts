@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { compile, type CompileResult, type Language } from "../core/compile.js";
 import { VERSION } from "../version.js";
 import { parseArgs, type ArgsError, type Input } from "./args.js";
-import { HELP_TEXT, renderDiagnostic, renderInternalError, renderSummary } from "./render.js";
+import { HELP_TEXT, renderDiagnostics, renderInternalError } from "./render.js";
 
 export type CompileFn = (
   source: string,
@@ -77,15 +77,14 @@ export async function run(argv: readonly string[], io: RunIO, deps: RunDeps = {}
   }
 
   if (result.diagnostics.length > 0) {
-    const color = colorEnabled(io);
-    const frames = result.diagnostics.map((diagnostic) =>
-      renderDiagnostic(diagnostic, input.source, { color }),
+    io.stderr.write(
+      `${renderDiagnostics(input.fileName, result.diagnostics, input.source, {
+        color: colorEnabled(io),
+      })}\n`,
     );
-    io.stderr.write(`${frames.join("\n\n")}\n`);
   }
 
   if (result.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
-    io.stderr.write(`${renderSummary(input.fileName, result.diagnostics)}\n`);
     return 1;
   }
 
@@ -188,7 +187,7 @@ function writeUsageError(io: RunIO, error: ArgsError): void {
 }
 
 function writeInternalError(io: RunIO): void {
-  io.stderr.write(`${renderInternalError()}\n`);
+  io.stderr.write(`${renderInternalError({ color: colorEnabled(io) })}\n`);
 }
 
 function workingDirectory(io: RunIO): string {
@@ -231,7 +230,8 @@ if (isEntryPoint()) {
   try {
     process.exitCode = await main();
   } catch {
-    process.stderr.write(`${renderInternalError()}\n`);
+    const color = process.stderr.isTTY === true && process.env.NO_COLOR === undefined;
+    process.stderr.write(`${renderInternalError({ color })}\n`);
     process.exitCode = 70;
   }
 }
