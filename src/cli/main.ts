@@ -201,8 +201,23 @@ function colorEnabled(io: RunIO): boolean {
 
 function formatIoError(error: unknown): string {
   if (error instanceof Error) {
-    return error.message.replace(/,\s*(open|read|write|rename|unlink|stat|mkdir) .*$/, "");
+    const syscall = (error as NodeJS.ErrnoException).syscall;
+
+    if (syscall !== undefined) {
+      const separator = `, ${syscall}`;
+      const index = error.message.indexOf(separator);
+
+      if (index !== -1) {
+        return error.message.slice(0, index);
+      }
+    }
+
+    return error.message.replace(
+      /, (open|read|write|rename|unlink|stat|lstat|mkdir|readdir|scandir|access|realpath|mkdtemp|rmdir|copyfile|cp|rm|chmod|chown|utimes|truncate|ftruncate|fsync|fdatasync|link|symlink|readlink)( .*)?$/,
+      "",
+    );
   }
+
   return String(error);
 }
 

@@ -71,7 +71,7 @@ difference — that would need a `docs/deviations.md` entry.
 | `LocSpec`           | 6    | **Skipped.** Tests dead location-diffing code.                                                                                                                                                                                                                                                    |
 | `LogicPrinterSpec`  | 2    | **Skipped.** Tests an unused pretty-printer.                                                                                                                                                                                                                                                      |
 | `RuleLangSpec`      | 1    | **Skipped.** Tests an internal CodePrinter that the rewrite does not have.                                                                                                                                                                                                                        |
-| `OptionParserSpec`  | 1    | **Skipped.** Placeholder; CLI behaviour is covered by `test/unit/cli-args.spec.ts`.                                                                                                                                                                                                               |
+| `OptionParserSpec`  | 1    | **Skipped.** Upstream is a single placeholder assertion (`1 \`shouldBe\` 1`); there is no option-parser behaviour to port. The rewrite's CLI contract is covered by `test/unit/cli-args.spec.ts` and the CLI suites (see below).                                                                  |
 | `integration/` e2e  | ~64  | **Adopted** with refreshed deps and a patched harness.                                                                                                                                                                                                                                            |
 
 ### ParserSpec skip
@@ -91,6 +91,22 @@ library to test. The behaviours are covered by:
 
 The upstream failure positions are additive offsets; they are not ported. The
 rewrite reports absolute spans and expected sets instead.
+
+### OptionParserSpec skip
+
+`OptionParserSpec.hs` is a 314-byte placeholder: its only assertion is
+`1 \`shouldBe\` 1`. It does not call `getOpt`, construct an `Options` value, or
+exercise any CLI behaviour, so there is nothing behavioural to port. The
+rewrite replaces it with contract tests at the two CLI seams:
+
+| Seam                      | Coverage                                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `parseArgs`               | `test/unit/cli-args.spec.ts` — flags, aliases, attached values, `--`, last-wins, errors, help/version ordering |
+| `run` (streams and files) | `test/unit/cli-help.spec.ts`, `cli-io.spec.ts`, `cli-exit-codes.spec.ts`, `cli-internal-error.spec.ts`         |
+
+No upstream assertion is dropped: the placeholder asserted nothing about the
+CLI. The rewrite's CLI contract is stricter than upstream (see D01–D10, D23,
+D24 in `docs/deviations.md`).
 
 ### RuleParserSpec disposition
 
