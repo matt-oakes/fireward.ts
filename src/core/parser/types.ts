@@ -8,6 +8,7 @@ import type {
   Validation,
   ValidationMethod,
 } from "../ast.js";
+import { DIAGNOSTIC_HELP, DIAGNOSTIC_LABELS, DIAGNOSTIC_MESSAGES } from "../diagnostics.js";
 import { parseExpr } from "./expressions.js";
 import type { Cursor } from "./cursor.js";
 import {
@@ -277,11 +278,11 @@ function reportMissingFieldColon(cursor: Cursor): void {
   cursor.report({
     code: "FW101",
     severity: "error",
-    message: "expected `:` after field name",
+    message: DIAGNOSTIC_MESSAGES.missingFieldColon,
     span: found.span,
     label: `found ${quoteFound(found.text)}`,
     found: found.text,
-    help: ["field declarations look like `name: type`"],
+    help: [...DIAGNOSTIC_HELP.missingFieldColon()],
   });
 }
 
@@ -474,9 +475,9 @@ function parseListSuffix(cursor: Cursor, base: TypeRef): TypeRef {
     cursor.report({
       code: "FW100",
       severity: "error",
-      message: `expected a list size between 1 and 12, found \`${digits}\``,
+      message: DIAGNOSTIC_MESSAGES.listSize(digits),
       span: { start: digitsStart, end: digitsStart + digits.length },
-      label: "use a size from 1 to 12",
+      label: DIAGNOSTIC_LABELS.listSize,
       found: digits,
     });
   }
