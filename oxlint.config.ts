@@ -5,7 +5,10 @@ export default defineConfig({
   categories: {
     correctness: "error",
   },
-  rules: {},
+  rules: {
+    // Ternary AST nodes deliberately use the property name `then` (spec §5.3).
+    "unicorn/no-thenable": "off",
+  },
   ignorePatterns: [
     // Vendored upstream fixtures are copied byte-for-byte; never lint them.
     "test/e2e/wards/**",
