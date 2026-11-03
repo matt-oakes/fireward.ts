@@ -1,0 +1,34 @@
+rules_version = '2' // optional, see https://firebase.google.com/docs/firestore/security/get-started#security_rules_version_2
+
+type User = {
+  name: { first: string, last: string }, // inline nested objects
+  friends: string[], // a list of strings (string type not validated)
+  tags: [string, string, string | int, string?], // a 4-tuple, max size 4, last item optional (type IS validated)
+  age?: int, // optional type
+  verified: bool
+  contact: Phone | Email // a union type
+  uid: const string // const prevents editing this field later
+  permissions: map // corresponds to `map` type in the rules and `Record<string, unknown>` in TS
+  smorgasBoard: "hi" | "bye" | true | 123 // literal types, same as in TS
+  
+  irrelevant: any
+
+  // Custom type validation expressions go at the end of any type
+  allow update: if data.age > prev.age // data refers to this type's incoming data, prev refers to previously stored data. 
+  allow write: if request.time > 123 // shorthand for create, update, delete
+  allow create, update: if data.verified == true // allows to group multiple methods into a single expression
+} 
+
+type Phone = { number: int, country: int }
+type Email = string
+
+function isLoggedInUser(userId) { 
+  // return keyword optional
+  return request.auth!=null && request.auth.uid == userId; 
+}
+
+match /users/{userId} is User { 
+  // read, write, create, update, list, get and delete conditions are allowed
+  allow read, create, update: if isLoggedInUser(userId);
+  allow delete: false;
+}

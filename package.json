@@ -22,6 +22,7 @@
     "test:format": "oxfmt --check",
     "test:lint": "oxlint",
     "test:unit": "vitest run",
+    "test:parity": "vitest run test/parity",
     "test": "pnpm run \"/^test:.*/\""
   },
   "devDependencies": {
