@@ -6,6 +6,11 @@ export default defineConfig({
     correctness: "error",
   },
   rules: {},
+  ignorePatterns: [
+    // Vendored upstream fixtures are copied byte-for-byte; never lint them.
+    "test/e2e/wards/**",
+    "test/parity/fixtures/**",
+  ],
   options: {
     typeAware: true,
   },
