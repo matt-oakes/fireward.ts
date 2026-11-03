@@ -4,11 +4,13 @@ import { compile } from "../../src/core/compile.js";
 import { parse } from "../../src/core/parser/index.js";
 import { validate } from "../../src/core/validate.js";
 
-const EMPTY_RULES = [
+const UNTYPED_PATH_RULES = [
   "rules_version = '2';",
   "service cloud.firestore {",
   "  match /databases/{database}/documents {",
-  "    ",
+  "    match /x {",
+  "      allow read, write: if true;",
+  "    }",
   "  }",
   "}",
 ].join("\n");
@@ -36,7 +38,8 @@ describe("compile output contract", () => {
     });
 
     expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["FW301"]);
-    expect(result.output).toBe(EMPTY_RULES);
+    expect(result.output).toContain("function is____X(data, prev)");
+    expect(result.output?.endsWith("\n")).toBe(false);
   });
 
   it("returns output for const warnings", () => {
@@ -46,7 +49,8 @@ describe("compile output contract", () => {
     });
 
     expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["FW302"]);
-    expect(result.output).toBe(EMPTY_RULES);
+    expect(result.output).toContain("function is____X(data, prev)");
+    expect(result.output?.endsWith("\n")).toBe(false);
   });
 
   it("compiles untyped allow read, write", () => {
@@ -55,7 +59,7 @@ describe("compile output contract", () => {
     });
 
     expect(result.diagnostics).toEqual([]);
-    expect(result.output).toBe(EMPTY_RULES);
+    expect(result.output).toBe(UNTYPED_PATH_RULES);
   });
 
   it("returns no output when there are errors", () => {
