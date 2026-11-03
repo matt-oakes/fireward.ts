@@ -17,8 +17,8 @@ import { parse } from "../../src/core/parser/index.js";
  * the unwrapped goldens go through the internal
  * `generateRules(ast, { wrap: false })` seam (open question 2).
  *
- * Typed-path goldens (`match x is X …`) belong to ticket #13 and are not
- * ported here.
+ * Upstream's second typed-path golden ends with `"}\n"`; the rewrite never
+ * emits a trailing newline (spec §4.10), so that golden drops the newline.
  */
 
 function generate(source: string): string {
@@ -264,6 +264,34 @@ describe("Rule Generator", () => {
   it("creates a correct check for empty type object", () => {
     expect(generate("type X = {}")).toBe(
       ["function is____X(data, prev) {", "  return data.keys().hasOnly([])", "  ;", "}"].join("\n"),
+    );
+  });
+
+  it("generates a path with a type", () => {
+    expect(generate("match x is X {}")).toBe(
+      [
+        "match /x {",
+        "  function is______PathType(data, prev) {",
+        "    return is____X(data, prev!=null ? prev : null);",
+        "  }",
+        "  allow write: if is______PathType(request.resource.data, resource==null ? null : resource.data);",
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("generates a path with a type and custom write condition", () => {
+    // Upstream's golden ends with `"}\n"`; the rewrite never emits a trailing
+    // newline (spec §4.10), so the port drops it.
+    expect(generate("match x is X { allow create: if true; }")).toBe(
+      [
+        "match /x {",
+        "  function is______PathType(data, prev) {",
+        "    return is____X(data, prev!=null ? prev : null);",
+        "  }",
+        "  allow create: if is______PathType(request.resource.data, resource==null ? null : resource.data) && (true);",
+        "}",
+      ].join("\n"),
     );
   });
 
