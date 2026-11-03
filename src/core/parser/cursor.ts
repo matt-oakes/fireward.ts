@@ -1,6 +1,6 @@
 import type { Identifier } from "../ast.js";
 import type { Diagnostic } from "../diagnostics.js";
-import { skipTrivia as skipSourceTrivia, SourceFile, type Span } from "../source.js";
+import { skipTrivia as skipSourceTrivia, type Span } from "../source.js";
 
 export type CursorOptions = {
   fileName?: string;
@@ -33,8 +33,7 @@ export function identifier(name: string, start: number, end: number): Identifier
  *
  * Offsets are absolute UTF-16 code-unit offsets. Every token helper leaves the
  * cursor on the first code unit after the token, so spans are half-open
- * `[start, end)`. Line/column mapping is delegated to `SourceFile`, which
- * counts Unicode code points for columns.
+ * `[start, end)`. Line/column mapping lives in `SourceFile`.
  *
  * Token helpers return `null` without consuming input when an alternative does
  * not match, so callers can backtrack. Committed errors (an unterminated
@@ -47,12 +46,9 @@ export class Cursor {
   readonly diagnostics: Diagnostic[] = [];
   offset = 0;
 
-  private readonly sourceFile: SourceFile;
-
   constructor(source: string, options: CursorOptions = {}) {
     this.source = source;
     this.fileName = options.fileName;
-    this.sourceFile = new SourceFile(source);
   }
 
   get atEnd(): boolean {
@@ -87,10 +83,6 @@ export class Cursor {
     return { start, end };
   }
 
-  lineColumnAt(offset = this.offset): { line: number; column: number } {
-    return this.sourceFile.lineColumnAt(offset);
-  }
-
   /** Skip spaces, tabs, CR, LF, and `//` line comments. */
   skipTrivia(): void {
     this.offset = skipSourceTrivia(this.source, this.offset);
@@ -106,14 +98,9 @@ export class Cursor {
     return true;
   }
 
-  /** Match literal text after trivia. */
+  /** Match literal text after trivia; the caller reports the failure. */
   expect(text: string): boolean {
-    this.skipTrivia();
-    if (this.startsWith(text)) {
-      this.offset += text.length;
-      return true;
-    }
-    return false;
+    return this.consume(text);
   }
 
   /** Match a keyword only when it is followed by a token boundary. */

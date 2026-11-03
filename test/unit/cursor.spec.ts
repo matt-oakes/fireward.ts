@@ -22,18 +22,6 @@ describe("Cursor", () => {
     expect(cursor.span(start)).toEqual({ start: 3, end: 4 });
   });
 
-  it("maps offsets to 1-based line and column with code-point columns", () => {
-    const cursor = new Cursor("a\nbc\r\nd");
-
-    expect(cursor.lineColumnAt(0)).toEqual({ line: 1, column: 1 });
-    expect(cursor.lineColumnAt(2)).toEqual({ line: 2, column: 1 });
-    expect(cursor.lineColumnAt(3)).toEqual({ line: 2, column: 2 });
-    expect(cursor.lineColumnAt(6)).toEqual({ line: 3, column: 1 });
-
-    const emoji = new Cursor("😀x");
-    expect(emoji.lineColumnAt(2)).toEqual({ line: 1, column: 2 });
-  });
-
   it("skips whitespace and line comments", () => {
     const cursor = new Cursor(" \t\r\n// comment\n  foo");
 
