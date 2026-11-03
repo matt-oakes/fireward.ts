@@ -178,7 +178,7 @@ export type User<Types extends FirewardTypes = FirewardTypes> = {
 };
 ```
 
-`FirewardOutput` describes values that come out of the database; `FirewardInput` allows sentinel values such as `FieldValue` and `Date` where the database accepts them. Use `User<FirewardInput>` or `User<FirewardOutput>` when you need one side only. The `WardFieldValue`, `WardTimestamp`, `WardGeoPoint`, `isTimestamp`, and `isGeoPoint` declarations at the top of every generated file are preserved byte-for-byte from upstream.
+`FirewardOutput` describes values that come out of the database; `FirewardInput` allows sentinel values such as `FieldValue` and `Date` where the database accepts them. Use `User<FirewardInput>` or `User<FirewardOutput>` when you need one side only. `readonly`/`const` and validation expressions affect the rules only; the TypeScript output carries the field shape without a `readonly` modifier. The `WardFieldValue`, `WardTimestamp`, `WardGeoPoint`, `isTimestamp`, and `isGeoPoint` declarations at the top of every generated file are preserved byte-for-byte from upstream.
 
 ## Paths and rules
 
