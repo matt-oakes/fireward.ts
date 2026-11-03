@@ -32,6 +32,7 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 | D22 | Migration    | None                                          | Docs guide; no codemod                                 |
 | D23 | CLI          | `-V` prints `2.0.19`                          | Prints `fireward.ts` version                           |
 | D24 | CLI          | Upstream `usageInfo` text                     | New help text                                          |
+| D25 | E2E harness  | Typed `allow read, write` fixture compiles    | Derived source splits the directive; fixture untouched |
 
 ---
 
@@ -186,6 +187,17 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Why:** More correct numeric behaviour; the precision change is accepted as minor. The formatter keeps output stable and readable.
 - **Pinned by:** `test/unit/numeric.spec.ts`, `test/parity/expr-parser.spec.ts` (round-trip cases), `test/parity/rule-generator.spec.ts`.
 - **Note:** This is the one place where a literal's value can differ from upstream for high-precision input. The migration guide calls it out.
+
+---
+
+## E2E harness
+
+### D25 — E2E adaptation for the `arraysAndTuples` fixture
+
+- **Original:** `integration/wards/arraysAndTuples.ward` has four typed paths with `allow read, write: true`. Upstream's generator emits one directive with the path type check, so reads fail at runtime (upstream issue #37). Upstream's e2e suite only writes to these paths.
+- **Rewrite:** The vendored fixture is untouched (byte-for-byte). `test/e2e/util/rules.ts` compiles a derived source for this one fixture, splitting each `allow read, write` into `allow read: true;` and `allow write: true;`. The write directive keeps the generated `is______PathType` check; the read directive is untyped. The suite's behavioural assertions are unchanged.
+- **Why:** FW203 (D14) makes the vendored fixture uncompilable. The adaptation lets the upstream behavioural suite run without weakening the compiler or editing the fixture. Reads on these paths are not exercised by the upstream suite; the adaptation is scoped to this fixture and guarded by a replacement-count check.
+- **Pinned by:** `test/e2e/test/smoke.spec.ts` (the vendored fixture still produces exactly four FW203 errors; the derived source compiles), `test/e2e/util/rules.ts`, `test/e2e/README.md`.
 
 ---
 

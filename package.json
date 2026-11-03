@@ -58,10 +58,14 @@
     "test:lint": "oxlint",
     "test:unit": "vitest run --project unit",
     "test:parity": "vitest run --project parity",
-    "test": "pnpm run \"/^test:.*/\""
+    "test:e2e": "firebase emulators:exec --only firestore --project demo-fireward --config test/e2e/firebase.json \"vitest run --config test/e2e/vitest.config.ts\"",
+    "test": "pnpm run test:format && pnpm run test:lint && pnpm run test:types && pnpm run test:unit && pnpm run test:parity"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.2",
     "@types/node": "^24.19.2",
+    "firebase": "12.19.0",
+    "firebase-tools": "15.34.2",
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2005",
