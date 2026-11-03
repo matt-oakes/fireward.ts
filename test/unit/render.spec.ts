@@ -6,6 +6,7 @@ import {
   renderInternalError,
   renderSummary,
 } from "../../src/cli/render.js";
+import { compile } from "../../src/core/compile.js";
 import type { Diagnostic } from "../../src/core/diagnostics.js";
 
 const diagnostic: Diagnostic = {
@@ -56,6 +57,17 @@ describe("renderDiagnostic", () => {
   it("adds ANSI colour only when requested", () => {
     expect(renderDiagnostic(diagnostic, "???")).not.toContain("\u001b[");
     expect(renderDiagnostic(diagnostic, "???", { color: true })).toContain("\u001b[31m");
+  });
+
+  it("renders the validator's context note for a type-body diagnostic", () => {
+    const source = "type User = { profile: { name: Missing } }";
+    const { diagnostics } = compile(source, { language: "rules", fileName: "context.ward" });
+    const unknownType = diagnostics.find((entry) => entry.code === "FW204");
+
+    expect(unknownType?.context).toBe("in type `User` › field `profile` › field `name`");
+    expect(renderDiagnostic(unknownType!, source)).toContain(
+      "  = note: in type `User` › field `profile` › field `name`",
+    );
   });
 });
 

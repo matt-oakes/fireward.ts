@@ -32,6 +32,16 @@ export type Diagnostic = {
   help?: string[];
 };
 
+/** Source-order comparator: diagnostics are rendered in the order they occur. */
+export function compareDiagnostics(left: Diagnostic, right: Diagnostic): number {
+  return left.span.start - right.span.start;
+}
+
+/** A source-ordered copy of `diagnostics`. */
+export function sortDiagnostics(diagnostics: readonly Diagnostic[]): Diagnostic[] {
+  return [...diagnostics].sort(compareDiagnostics);
+}
+
 /** Skeleton of the stable diagnostic code registry. */
 export const DIAGNOSTIC_CODES = {
   syntax: "FW100",

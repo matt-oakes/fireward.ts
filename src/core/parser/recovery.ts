@@ -1,5 +1,10 @@
 import type { ErrorNode } from "../ast.js";
-import { DIAGNOSTIC_HELP, DIAGNOSTIC_LABELS, DIAGNOSTIC_MESSAGES } from "../diagnostics.js";
+import {
+  DIAGNOSTIC_CODES,
+  DIAGNOSTIC_HELP,
+  DIAGNOSTIC_LABELS,
+  DIAGNOSTIC_MESSAGES,
+} from "../diagnostics.js";
 import type { Span } from "../source.js";
 import type { Cursor } from "./cursor.js";
 
@@ -27,7 +32,7 @@ export function reportExpected(cursor: Cursor, expected: string[]): void {
   const found = foundAt(cursor);
   const foundText = quoteFound(found.text);
   const base = {
-    code: "FW100",
+    code: DIAGNOSTIC_CODES.syntax,
     severity: "error" as const,
     span: found.span,
     label: `found ${foundText}`,
@@ -51,7 +56,7 @@ export function reportExpected(cursor: Cursor, expected: string[]): void {
 
 export function reportUnterminatedString(cursor: Cursor, span: Span): void {
   cursor.report({
-    code: "FW100",
+    code: DIAGNOSTIC_CODES.syntax,
     severity: "error",
     message: DIAGNOSTIC_MESSAGES.unterminatedString,
     span,
@@ -150,6 +155,35 @@ export function isSyncPoint(cursor: Cursor, options: RecoveryOptions = {}): bool
   }
 
   return options.topLevelStarts === true && isTopLevelStart(cursor);
+}
+
+/**
+ * Skip to one of `delimiters` without consuming it.
+ *
+ * Quoted strings are skipped as a unit so a delimiter inside a string does not
+ * end recovery early.
+ */
+export function recoverTo(cursor: Cursor, delimiters: readonly string[]): void {
+  while (!cursor.atEnd) {
+    cursor.skipTrivia();
+
+    if (cursor.atEnd) {
+      return;
+    }
+
+    const character = cursor.current!;
+
+    if (delimiters.includes(character)) {
+      return;
+    }
+
+    if (character === '"' || character === "'") {
+      cursor.takeString();
+      continue;
+    }
+
+    cursor.advance();
+  }
 }
 
 /** Skip to the next sync point without consuming it. */

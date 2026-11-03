@@ -1,4 +1,4 @@
-import type { Diagnostic } from "../core/diagnostics.js";
+import { sortDiagnostics, type Diagnostic } from "../core/diagnostics.js";
 
 export type RenderOptions = {
   color?: boolean;
@@ -157,7 +157,7 @@ export function renderDiagnostics(
     return "";
   }
 
-  const ordered = [...diagnostics].sort((left, right) => left.span.start - right.span.start);
+  const ordered = sortDiagnostics(diagnostics);
   const frames = ordered.map((diagnostic) =>
     renderDiagnostic(
       diagnostic.fileName === undefined ? { ...diagnostic, fileName } : diagnostic,
