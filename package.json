@@ -1,19 +1,54 @@
 {
   "name": "fireward.ts",
-  "version": "0.0.1",
-  "description": "A TypeScript rewrite of Fireward. A tool to generate Firestore rules and TypeScript types",
+  "version": "0.1.0",
+  "description": "A TypeScript rewrite of Fireward. A tool to generate Firestore rules and TypeScript types.",
+  "keywords": [
+    "compiler",
+    "firebase",
+    "firestore",
+    "fireward",
+    "security-rules",
+    "typescript"
+  ],
+  "homepage": "https://github.com/matt-oakes/fireward.ts#readme",
+  "bugs": {
+    "url": "https://github.com/matt-oakes/fireward.ts/issues"
+  },
   "license": "MIT",
   "author": "Matt Oakes <hello@mattoakes.net>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matt-oakes/fireward.ts.git"
+  },
+  "bin": {
+    "fireward": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.cts",
   "exports": {
     ".": {
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "tsdown",
@@ -21,7 +56,8 @@
     "test:types": "tsc",
     "test:format": "oxfmt --check",
     "test:lint": "oxlint",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:parity": "vitest run --project parity",
     "test": "pnpm run \"/^test:.*/\""
   },
   "devDependencies": {
@@ -33,5 +69,9 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
     "vitest": "^5.0.5"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.15.0"
 }
