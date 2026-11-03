@@ -98,6 +98,33 @@ describe("CLI input and output", () => {
     expect(captured.stdout).toBe(EMPTY_RULES);
   });
 
+  it("decodes UTF-8 stdin across chunk boundaries", async () => {
+    const bytes = Buffer.from("😀", "utf8");
+    const captured = { stdout: "", stderr: "" };
+    const io: RunIO = {
+      stdin: Readable.from([bytes.subarray(0, 1), bytes.subarray(1)]),
+      stdout: {
+        write(chunk: string) {
+          captured.stdout += chunk;
+          return true;
+        },
+      },
+      stderr: {
+        write(chunk: string) {
+          captured.stderr += chunk;
+          return true;
+        },
+      },
+      stdinIsTTY: false,
+      stderrIsTTY: false,
+    };
+
+    const code = await run([], io);
+
+    expect(code).toBe(1);
+    expect(captured.stderr).toContain("😀");
+  });
+
   it("reads stdin with -i - even when stdin is a TTY", async () => {
     const { io, captured } = createIO("", { stdinIsTTY: true });
 

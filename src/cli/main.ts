@@ -153,13 +153,13 @@ async function loadInput(input: Input, io: RunIO): Promise<LoadedInput> {
 }
 
 async function readStdin(stdin: AsyncIterable<string | Uint8Array>): Promise<string> {
-  const chunks: string[] = [];
+  const chunks: Uint8Array[] = [];
 
   for await (const chunk of stdin) {
-    chunks.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+    chunks.push(typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk);
   }
 
-  return chunks.join("");
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 async function writeAtomic(path: string, data: string): Promise<void> {
