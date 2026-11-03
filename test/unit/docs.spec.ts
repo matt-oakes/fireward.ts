@@ -30,8 +30,8 @@ describe("documentation set", () => {
       match[1] === undefined ? [] : [match[1]],
     );
 
-    expect(summaryIds).toHaveLength(25);
-    expect(new Set(summaryIds).size).toBe(25);
+    expect(summaryIds).toHaveLength(27);
+    expect(new Set(summaryIds).size).toBe(27);
     expect([...sectionIds].sort()).toEqual([...summaryIds].sort());
   });
 
@@ -39,7 +39,7 @@ describe("documentation set", () => {
     const ledger = read("docs/deviations.md");
     const sections = ledger.split(/^### /m).slice(1);
 
-    expect(sections).toHaveLength(25);
+    expect(sections).toHaveLength(27);
 
     for (const section of sections) {
       const id = /^(D\d{2}) —/.exec(section)?.[1] ?? "unknown";

@@ -444,7 +444,7 @@ src/
 │   ├── diagnostics.ts        # Diagnostic, Severity, code registry
 │   ├── parser/
 │   │   ├── index.ts          # parse(source) -> { ast, diagnostics }
-│   │   ├── cursor.ts         # char cursor, spans, expected-set tracking
+│   │   ├── cursor.ts         # char cursor, spans, token helpers
 │   │   ├── expressions.ts    # expression grammar
 │   │   ├── types.ts          # type grammar
 │   │   ├── rules.ts          # top-level, path, function grammar
@@ -478,7 +478,7 @@ What each module owes the others:
 
 `parse → validate → generate`. Generation never runs on an AST with error diagnostics; warnings still generate. The parser never throws for user errors; the compile result carries the AST even on failure.
 
-Recovery sync points: top-level starts, `;`, `}`, `,`, `)`, `]`. Recovery inserts `ErrorNode` holes so downstream code never sees un-modelled garbage. The parser tracks the furthest failure and its expected set; diagnostics use absolute spans.
+Recovery sync points: top-level starts, `;`, `}`, `,`, `)`, `]`. Recovery inserts `ErrorNode` holes so downstream code never sees un-modelled garbage. The parser reports the expected token set at the failure point; diagnostics use absolute spans.
 
 ### 5.3 AST
 
@@ -808,7 +808,7 @@ Semantic compatibility: same input, functionally equivalent rules and types. Cos
 
 | Upstream suite      | ~its | Disposition                                                                                                                                          |
 | ------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ParserSpec`        | 24   | **Skipped.** Tests the Haskell combinator library, which does not exist. Replaced by `test/unit/` tests for the cursor, expected sets, and recovery. |
+| `ParserSpec`        | 26   | **Skipped.** Tests the Haskell combinator library, which does not exist. Replaced by `test/unit/` tests for the cursor, expected sets, and recovery. |
 | `ExprParserSpec`    | 53   | **Ported** round-trip strings. Error-position assertions **replaced** by diagnostics tests.                                                          |
 | `RuleParserSpec`    | 58   | **Ported** AST-equality tests, translated to new node shapes. Error assertions **replaced** by diagnostics tests.                                    |
 | `RuleGeneratorSpec` | 27   | **Ported** exact-output goldens, including `indent.ward`/`indent.rules` and the smoke compile.                                                       |
@@ -907,6 +907,8 @@ The canonical ledger is [docs/deviations.md](./deviations.md). Summary:
 | D23 | CLI          | `-V` prints `2.0.19`                          | Prints `fireward.ts` version                           |
 | D24 | CLI          | Upstream `usageInfo` text                     | New help text                                          |
 | D25 | E2E harness  | Typed `allow read, write` fixture compiles    | Derived source splits the directive; fixture untouched |
+| D26 | Generator    | Grouped type check omits its closing `)`      | Closing `)` emitted                                    |
+| D27 | Generator    | `null` check has a trailing space             | Trailing space removed                                 |
 
 Preserved on purpose (not deviations): `rules_version` always `'2'`; option vars verbatim; `is____X`; `is______PathType` (six underscores); wrapper; TS preamble; spacing; blank lines; no trailing newline; comments discarded; duplicate fields unchecked; primitive-shadowing aliases unchecked; recursive aliases allowed; unknown option vars verbatim; one-expression function bodies; no block comments/exponent literals/chained indexing/single-quoted map keys; no config files/watch mode/multiple outputs.
 

@@ -33,6 +33,8 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 | D23 | CLI          | `-V` prints `2.0.19`                          | Prints `fireward.ts` version                           |
 | D24 | CLI          | Upstream `usageInfo` text                     | New help text                                          |
 | D25 | E2E harness  | Typed `allow read, write` fixture compiles    | Derived source splits the directive; fixture untouched |
+| D26 | Generator    | Grouped type check omits its closing `)`      | Closing `)` emitted                                    |
+| D27 | Generator    | `null` check has a trailing space             | Trailing space removed                                 |
 
 ---
 
@@ -186,6 +188,24 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Why:** More correct numeric behaviour; the precision change is accepted as minor. The formatter keeps output stable and readable.
 - **Affected tests:** `test/unit/numeric.spec.ts`, `test/unit/validate.spec.ts` (FW209), `test/parity/expr-parser.spec.ts` (round-trip cases), `test/parity/rule-generator.spec.ts`.
 - **Note:** This is the one place where a literal's value can differ from upstream for high-precision input. The [migration guide](./migration.md#numeric-model) calls it out.
+
+---
+
+## Generator output
+
+### D26 — Grouped type checks are closed
+
+- **Original:** `RuleGenerator.refCheck` for `GroupedTypeRef` prints `(` and the indented union but never prints the closing `)`. `type X = (int | string)` therefore emits a `return (` expression with no matching paren, which is not valid Firestore rules.
+- **Rewrite:** The closing `)` is printed on its own line, so the grouped check is balanced. The union inside the group is unchanged.
+- **Why:** The upstream output cannot parse as rules. Grouping is part of the type grammar and the check must be syntactically valid; this is a generated-output bug fix, not a semantic change.
+- **Affected tests:** `test/unit/rules-generator.spec.ts` ("closes a grouped type", "closes a grouped type with one member").
+
+### D27 — `null` checks have no trailing space
+
+- **Original:** `RuleGenerator` prints the `null` primitive check as `_addr ++ " == null "`, leaving a trailing space before the line break or the next operator.
+- **Rewrite:** The check is printed as `<addr> == null` with no trailing space. Every other character of the check is unchanged.
+- **Why:** The trailing space is invisible but shows up in golden diffs and makes output harder to compare; removing it does not change the rules semantics. This is a cosmetic generated-output fix.
+- **Affected tests:** `test/unit/rules-generator.spec.ts` ("does not leave a trailing space after null", "primitive mappings"); `test/e2e/wards/primitiveTypes.ward` exercises a `timestamp|null` union behaviourally.
 
 ---
 
