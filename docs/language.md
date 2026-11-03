@@ -111,7 +111,7 @@ type User = {
 ```
 
 - A field is required unless its name is followed by `?`. Optional is not the same as `null`: Firestore has no `undefined`.
-- `readonly` means write-once. The first write is allowed; later writes are rejected. An update is also allowed when the previous value is `null` or the optional field was absent. `const` is the legacy spelling of `readonly` and still compiles, but warns with `FW302`.
+- `readonly` means write-once. The first write is allowed; later writes are rejected. An update is also allowed when the previous document is `null` or the optional field was absent. `const` is the legacy spelling of `readonly` and still compiles, but warns with `FW302`.
 - Fields may be separated by commas or just whitespace. A trailing comma is allowed.
 - Field names may be quoted. Quoted names must not contain `/`, must not consist entirely of periods, and must not match `__.*__`; violations are `FW207`.
 - Duplicate field names are not checked, matching upstream.
