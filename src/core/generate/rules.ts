@@ -144,17 +144,56 @@ function printFunctionBlock(
   printer.print("}");
 }
 
+/** Upstream's fixed path-type name: `is____` + `__PathType` (six underscores). */
+const PATH_TYPE_NAME = "__PathType";
+
+/** The path type check ANDed in front of write-ish directives. */
+const PATH_TYPE_CONDITION = `${typeFuncName(PATH_TYPE_NAME)}(request.resource.data, resource==null ? null : resource.data)`;
+
 function printPath(printer: CodePrinter, definition: MatchDef): void {
   printer.print("match /");
   printer.print(definition.parts.map(printPathPart).join("/"));
   printer.print(" {");
   printer.indent();
   printer.return();
-  // Ticket #13 adds the `is______PathType` function and write augmentation.
-  printer.lines(definition.body.map((item) => () => printPathBodyItem(printer, item)));
+
+  if (definition.type !== null) {
+    printTypeFunction(printer, PATH_TYPE_NAME, definition.type);
+    printer.return();
+  }
+
+  if (definition.type !== null && definition.body.length === 0) {
+    printPathTypeWrite(printer);
+  } else {
+    const augment = definition.type !== null && definition.body.some(hasWriteOps);
+    printer.lines(
+      definition.body.map(
+        (item) => () =>
+          printPathBodyItem(
+            printer,
+            item,
+            augment && hasWriteOps(item) ? PATH_TYPE_CONDITION : null,
+          ),
+      ),
+    );
+  }
+
   printer.deindent();
   printer.return();
   printer.print("}");
+}
+
+/** `allow write: if is______PathType(...);` for an empty typed path body. */
+function printPathTypeWrite(printer: CodePrinter): void {
+  printer.print(`allow write: if ${PATH_TYPE_CONDITION};`);
+}
+
+/** Upstream `hasWriteOps`: `delete` alone is not write-ish for augmentation. */
+function hasWriteOps(item: PathBodyItem): boolean {
+  return (
+    item.kind === "allow" &&
+    item.ops.some((op) => op === "write" || op === "create" || op === "update")
+  );
 }
 
 function printPathPart(part: PathPart): string {
@@ -170,10 +209,14 @@ function printPathPart(part: PathPart): string {
   }
 }
 
-function printPathBodyItem(printer: CodePrinter, item: PathBodyItem): void {
+function printPathBodyItem(
+  printer: CodePrinter,
+  item: PathBodyItem,
+  pathTypeCondition: string | null = null,
+): void {
   switch (item.kind) {
     case "allow":
-      printAllow(printer, item);
+      printAllow(printer, item, pathTypeCondition);
       return;
     case "function":
       printFunction(printer, item);
@@ -186,10 +229,26 @@ function printPathBodyItem(printer: CodePrinter, item: PathBodyItem): void {
   }
 }
 
-function printAllow(printer: CodePrinter, directive: AllowDirective): void {
+function printAllow(
+  printer: CodePrinter,
+  directive: AllowDirective,
+  pathTypeCondition: string | null = null,
+): void {
   printer.print(`allow ${directive.ops.join(", ")}: if `);
-  printer.print(directive.condition === null ? "true" : printExpression(directive.condition));
+
+  if (pathTypeCondition !== null) {
+    printer.print(`${pathTypeCondition} && (`);
+    printAllowCondition(printer, directive);
+    printer.print(")");
+  } else {
+    printAllowCondition(printer, directive);
+  }
+
   printer.print(";");
+}
+
+function printAllowCondition(printer: CodePrinter, directive: AllowDirective): void {
+  printer.print(directive.condition === null ? "true" : printExpression(directive.condition));
 }
 
 // ---------------------------------------------------------------------------

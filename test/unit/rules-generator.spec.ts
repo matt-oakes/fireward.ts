@@ -248,6 +248,149 @@ describe("type checks", () => {
   });
 });
 
+describe("typed paths", () => {
+  const pathTypeCheck =
+    "is______PathType(request.resource.data, resource==null ? null : resource.data)";
+
+  it("augments write, create, and update directives in front of the condition", () => {
+    const source = [
+      "match /x is X {",
+      "  allow write: if true;",
+      "  allow create: if 1 == 1;",
+      "  allow update: if false;",
+      "}",
+    ].join("\n");
+
+    expect(generate(source)).toBe(
+      [
+        "match /x {",
+        "  function is______PathType(data, prev) {",
+        "    return is____X(data, prev!=null ? prev : null);",
+        "  }",
+        `  allow write: if ${pathTypeCheck} && (true);`,
+        `  allow create: if ${pathTypeCheck} && (1 == 1);`,
+        `  allow update: if ${pathTypeCheck} && (false);`,
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("emits the path type function but leaves a read-only body unchanged", () => {
+    expect(generate("match /x is X { allow read: if true; }")).toBe(
+      [
+        "match /x {",
+        "  function is______PathType(data, prev) {",
+        "    return is____X(data, prev!=null ? prev : null);",
+        "  }",
+        "  allow read: if true;",
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("does not augment a delete-only directive", () => {
+    expect(generate("match /x is X { allow delete: if true; }")).toBe(
+      [
+        "match /x {",
+        "  function is______PathType(data, prev) {",
+        "    return is____X(data, prev!=null ? prev : null);",
+        "  }",
+        "  allow delete: if true;",
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("augments a directive that combines a write-ish op with delete", () => {
+    expect(generate("match /x is X { allow write, delete: if true; }")).toBe(
+      [
+        "match /x {",
+        "  function is______PathType(data, prev) {",
+        "    return is____X(data, prev!=null ? prev : null);",
+        "  }",
+        `  allow write, delete: if ${pathTypeCheck} && (true);`,
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("scopes a separate path type function to each nested typed path", () => {
+    const source = [
+      "match /a is Outer {",
+      "  match /b is Inner {",
+      "    allow create: if true;",
+      "  }",
+      "}",
+    ].join("\n");
+
+    expect(generate(source)).toBe(
+      [
+        "match /a {",
+        "  function is______PathType(data, prev) {",
+        "    return is____Outer(data, prev!=null ? prev : null);",
+        "  }",
+        "  match /b {",
+        "    function is______PathType(data, prev) {",
+        "      return is____Inner(data, prev!=null ? prev : null);",
+        "    }",
+        `    allow create: if ${pathTypeCheck} && (true);`,
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+  });
+
+  it("names the path type function with exactly six underscores", () => {
+    const output = generate("match /x is X { allow read: true; }");
+    const names = [...output.matchAll(/function (is_+PathType)\(/g)].map((match) => match[1]);
+
+    expect(names).toEqual(["is______PathType"]);
+    expect(names[0]!.match(/_/g)).toHaveLength(6);
+    expect(output).not.toContain("is____PathType");
+  });
+
+  it("auto-adds a write directive to an exactly empty body", () => {
+    expect(generate("match /x is X {}")).toBe(
+      [
+        "match /x {",
+        "  function is______PathType(data, prev) {",
+        "    return is____X(data, prev!=null ? prev : null);",
+        "  }",
+        `  allow write: if ${pathTypeCheck};`,
+        "}",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("typed paths and FW203", () => {
+  it("reports FW203 and emits no output for read+write on a typed path", () => {
+    const source = ["type X = any", "match /x is X { allow read, write: if true; }"].join("\n");
+    const result = compile(source, { language: "rules" });
+
+    expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toContain("FW203");
+    expect(result.output).toBeUndefined();
+  });
+
+  it("compiles read+write on an untyped path unchanged", () => {
+    const result = compile("match /x { allow read, write: if true; }", { language: "rules" });
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.output).toBe(
+      [
+        "rules_version = '2';",
+        "service cloud.firestore {",
+        "  match /databases/{database}/documents {",
+        "    match /x {",
+        "      allow read, write: if true;",
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+  });
+});
+
 describe("paths and directives", () => {
   it("prints every path part form", () => {
     expect(generate("match /a/{b}/{c=**} {}")).toBe("match /a/{b}/{c=**} {\n  \n}");
