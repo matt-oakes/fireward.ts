@@ -1,15 +1,14 @@
-import type {
-  BinOp,
-  ErrorNode,
-  Expr,
-  MapEntry,
-  MapKey,
-  NodeOrError,
-  PathExprPart,
-} from "../ast.js";
+import type { BinOp, Expr, MapEntry, MapKey, NodeOrError, PathExprPart } from "../ast.js";
 import { DIAGNOSTIC_MESSAGES, type Diagnostic } from "../diagnostics.js";
 import type { Span } from "../source.js";
 import { Cursor, type CursorOptions, type NumberToken } from "./cursor.js";
+import {
+  errorNode,
+  foundAt,
+  quoteFound,
+  reportExpected,
+  reportUnterminatedString,
+} from "./recovery.js";
 
 export type ParseExpressionOptions = CursorOptions;
 
@@ -359,10 +358,11 @@ function tryParseAtom(cursor: Cursor): Expr | null {
 
   const name = takeDottedName(cursor);
   if (name !== null) {
+    const end = cursor.offset;
     if (cursor.consume("(")) {
       return parseCall(cursor, name, start);
     }
-    return { kind: "var", name, span: { start, end: cursor.offset } };
+    return { kind: "var", name, span: { start, end } };
   }
 
   return null;
@@ -687,110 +687,6 @@ function reportForbidden(cursor: Cursor, token: { text: string; span: Span }): v
   }
 
   cursor.report(diagnostic);
-}
-
-function reportUnterminatedString(cursor: Cursor, span: Span): void {
-  cursor.report({
-    code: "FW100",
-    severity: "error",
-    message: "unterminated string",
-    span,
-    label: "add a closing quote",
-    help: ["strings are single- or double-quoted and must be closed before end of input"],
-  });
-}
-
-function reportExpected(cursor: Cursor, expected: string[]): void {
-  const found = foundAt(cursor);
-  const foundText = quoteFound(found.text);
-  const base = {
-    code: "FW100",
-    severity: "error" as const,
-    span: found.span,
-    label: `found ${foundText}`,
-    found: found.text,
-  };
-
-  if (expected.length === 1) {
-    cursor.report({
-      ...base,
-      message: DIAGNOSTIC_MESSAGES.syntax(expected[0]!, foundText),
-    });
-    return;
-  }
-
-  cursor.report({
-    ...base,
-    message: DIAGNOSTIC_MESSAGES.unexpected(foundText),
-    expected,
-  });
-}
-
-function foundAt(cursor: Cursor): { text: string; span: Span } {
-  cursor.skipTrivia();
-  const start = cursor.offset;
-
-  if (cursor.atEnd) {
-    return { text: "end of input", span: { start, end: start } };
-  }
-
-  for (const token of ["===", "++", "--", "**", "||", "&&", "==", "!=", ">=", "<="] as const) {
-    if (cursor.startsWith(token)) {
-      return { text: token, span: { start, end: start + token.length } };
-    }
-  }
-
-  const codePoint = cursor.source.codePointAt(start);
-  const character = codePoint === undefined ? "" : String.fromCodePoint(codePoint);
-
-  if (/[A-Za-z_$]/.test(character)) {
-    let end = start + 1;
-    while (end < cursor.source.length && /[A-Za-z0-9_$]/.test(cursor.source[end]!)) {
-      end += 1;
-    }
-    return { text: cursor.source.slice(start, end), span: { start, end } };
-  }
-
-  if (/[0-9]/.test(character)) {
-    let end = start + 1;
-    while (end < cursor.source.length && /[0-9]/.test(cursor.source[end]!)) {
-      end += 1;
-    }
-    if (cursor.source[end] === "." && /[0-9]/.test(cursor.source[end + 1] ?? "")) {
-      end += 1;
-      while (end < cursor.source.length && /[0-9]/.test(cursor.source[end]!)) {
-        end += 1;
-      }
-    }
-    return { text: cursor.source.slice(start, end), span: { start, end } };
-  }
-
-  if (character === '"' || character === "'") {
-    let end = start + 1;
-    while (end < cursor.source.length) {
-      const current = cursor.source[end]!;
-      if (current === character) {
-        end += 1;
-        break;
-      }
-      if (current === "\\" && cursor.source[end + 1] === character) {
-        end += 2;
-        continue;
-      }
-      end += 1;
-    }
-    return { text: cursor.source.slice(start, end), span: { start, end } };
-  }
-
-  return { text: character, span: { start, end: start + character.length } };
-}
-
-function quoteFound(text: string): string {
-  return text === "end of input" ? text : `\`${text}\``;
-}
-
-function errorNode(span: Span, expected?: string[]): ErrorNode {
-  return expected === undefined ? { kind: "error", span } : { kind: "error", span, expected };
 }
 
 function recoverTo(cursor: Cursor, delimiters: string[]): void {

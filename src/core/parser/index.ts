@@ -1,5 +1,7 @@
 import type { File } from "../ast.js";
 import type { Diagnostic } from "../diagnostics.js";
+import { Cursor } from "./cursor.js";
+import { parseFile } from "./rules.js";
 
 export type ParseOptions = {
   fileName?: string;
@@ -11,65 +13,22 @@ export type ParseResult = {
 };
 
 /**
- * Parse a `.ward` source file.
+ * Parse a `.ward` source file into a spanned AST.
  *
- * Slice 1 only recognises an empty file (whitespace and comments are trivia).
- * The full grammar lands in later slices. User errors are reported as
- * diagnostics; this function never throws for malformed input.
+ * The parser never throws for user errors: malformed input produces
+ * diagnostics and `error` holes, and recovery lets one run report several
+ * independent syntax errors. The AST is returned even when there are errors.
  */
 export function parse(source: string, options: ParseOptions = {}): ParseResult {
-  const diagnostics: Diagnostic[] = [];
-  const offset = skipTrivia(source, 0);
-
-  if (offset < source.length) {
-    const codePoint = source.codePointAt(offset);
-    const found = codePoint === undefined ? "" : String.fromCodePoint(codePoint);
-
-    diagnostics.push({
-      code: "FW202",
-      severity: "error",
-      message: "expected a top-level declaration",
-      span: { start: offset, end: offset + found.length },
-      ...(options.fileName === undefined ? {} : { fileName: options.fileName }),
-      label: `found \`${found}\``,
-      found,
-      help: [
-        "top-level declarations are `type`, `function`, `match`, and option variables; the `service cloud.firestore` wrapper is added automatically",
-      ],
-    });
-  }
+  const cursor = new Cursor(source, options);
+  const declarations = parseFile(cursor);
 
   return {
     ast: {
       kind: "file",
-      declarations: [],
+      declarations,
       span: { start: 0, end: source.length },
     },
-    diagnostics,
+    diagnostics: cursor.diagnostics,
   };
-}
-
-function skipTrivia(source: string, start: number): number {
-  let offset = start;
-
-  while (offset < source.length) {
-    const character = source[offset];
-
-    if (character === " " || character === "\t" || character === "\r" || character === "\n") {
-      offset += 1;
-      continue;
-    }
-
-    if (character === "/" && source[offset + 1] === "/") {
-      offset += 2;
-      while (offset < source.length && source[offset] !== "\n") {
-        offset += 1;
-      }
-      continue;
-    }
-
-    break;
-  }
-
-  return offset;
 }

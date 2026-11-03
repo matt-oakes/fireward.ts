@@ -52,18 +52,56 @@ ported; a skipped test must be justified by dead code, a different
 architecture, or a replaced assertion. No skip may hide a behavioural
 difference — that would need a `docs/deviations.md` entry.
 
-| Upstream suite      | ~its | Disposition                                                                                                                                                                                                                                                                      |
-| ------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ParserSpec`        | 24   | **Skipped.** Tests the Haskell combinator library, which does not exist. Replaced by `test/unit/` tests for the cursor, expected sets, and recovery.                                                                                                                             |
-| `ExprParserSpec`    | 53   | **Ported** 44 round-trip assertions (43 unique inputs; upstream repeats one) and 2 AST assertions in `test/parity/expr-parser.spec.ts`. 6 error-position assertions **replaced** by `test/unit/expression-diagnostics.spec.ts`; the `passes for now` placeholder is **skipped**. |
-| `RuleParserSpec`    | 58   | **Ported** AST-equality tests, translated to new node shapes. Error assertions **replaced** by diagnostics tests.                                                                                                                                                                |
-| `RuleGeneratorSpec` | 27   | **Ported** exact-output goldens, including `indent.ward`/`indent.rules` and the smoke compile.                                                                                                                                                                                   |
-| `TSGeneratorSpec`   | 8    | **Ported** exact-output goldens, including `integration/wards/*.ts`.                                                                                                                                                                                                             |
-| `LocSpec`           | 6    | **Skipped.** Tests dead location-diffing code.                                                                                                                                                                                                                                   |
-| `LogicPrinterSpec`  | 2    | **Skipped.** Tests an unused pretty-printer.                                                                                                                                                                                                                                     |
-| `RuleLangSpec`      | 1    | **Skipped.** Tests an internal CodePrinter that the rewrite does not have.                                                                                                                                                                                                       |
-| `OptionParserSpec`  | 1    | **Skipped.** Placeholder; CLI behaviour is covered by `test/unit/cli-args.spec.ts`.                                                                                                                                                                                              |
-| `integration/` e2e  | ~64  | **Adopted** with refreshed deps and a patched harness.                                                                                                                                                                                                                           |
+| Upstream suite      | ~its | Disposition                                                                                                                                                                                                                                                                                       |
+| ------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ParserSpec`        | 24   | **Skipped.** Tests the Haskell combinator library, which does not exist. Replaced by `test/unit/` tests for the cursor, expected sets, and recovery (see below).                                                                                                                                  |
+| `ExprParserSpec`    | 53   | **Ported** 44 round-trip assertions (43 unique inputs; upstream repeats one) and 2 AST assertions in `test/parity/expr-parser.spec.ts`. 6 error-position assertions **replaced** by `test/unit/expression-diagnostics.spec.ts`; the `passes for now` placeholder is **skipped**.                  |
+| `RuleParserSpec`    | 58   | **Ported** 31 AST-equality assertions to the new node shapes in `test/parity/rule-parser.spec.ts`. 11 parser error assertions **replaced** by diagnostics tests; the `number` and quoted-field-name assertions moved to AST acceptance for FW206/FW207; 6 `escape` tests **skipped** (dead code). |
+| `RuleGeneratorSpec` | 27   | **Ported** exact-output goldens, including `indent.ward`/`indent.rules` and the smoke compile.                                                                                                                                                                                                    |
+| `TSGeneratorSpec`   | 8    | **Ported** exact-output goldens, including `integration/wards/*.ts`.                                                                                                                                                                                                                              |
+| `LocSpec`           | 6    | **Skipped.** Tests dead location-diffing code.                                                                                                                                                                                                                                                    |
+| `LogicPrinterSpec`  | 2    | **Skipped.** Tests an unused pretty-printer.                                                                                                                                                                                                                                                      |
+| `RuleLangSpec`      | 1    | **Skipped.** Tests an internal CodePrinter that the rewrite does not have.                                                                                                                                                                                                                        |
+| `OptionParserSpec`  | 1    | **Skipped.** Placeholder; CLI behaviour is covered by `test/unit/cli-args.spec.ts`.                                                                                                                                                                                                               |
+| `integration/` e2e  | ~64  | **Adopted** with refreshed deps and a patched harness.                                                                                                                                                                                                                                            |
+
+### ParserSpec skip
+
+`ParserSpec` tests the Haskell combinator library (`getc`, `sat`, `char`, `digit`,
+`<|>`, `some`, `many`, `optional'`, `token`, `symbol`, `grouped`, `whileNot`,
+`charIn`, `enum`, `manywith`, `somewith`, `require`). The rewrite is a
+hand-written recursive-descent parser (ADR-0003), so there is no combinator
+library to test. The behaviours are covered by:
+
+| Upstream behaviour                                                                 | Replacement                                                                                                       |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `getc`, `sat`, `char`, `digit`, alternation, `some`, `many`, `optional'`           | `test/unit/cursor.spec.ts` (advance, peek, take helpers, soft failures)                                           |
+| `token`, `symbol`, `grouped`, `whileNot`, `charIn`, `enum`, `manywith`, `somewith` | `test/unit/cursor.spec.ts`, `test/unit/expressions.spec.ts`, `test/unit/types.spec.ts`, `test/unit/rules.spec.ts` |
+| `require` and failure positions                                                    | `test/unit/cursor.spec.ts` expected-set tests and `test/unit/recovery.spec.ts`                                    |
+| `space` and comments                                                               | `test/unit/cursor.spec.ts`                                                                                        |
+
+The upstream failure positions are additive offsets; they are not ported. The
+rewrite reports absolute spans and expected sets instead.
+
+### RuleParserSpec disposition
+
+- 31 AST-equality assertions are translated to the new node shapes in
+  `test/parity/rule-parser.spec.ts`. Expression subtrees are compared
+  structurally because the rewrite stores trees where upstream stored printed
+  strings.
+- 11 parser error assertions are replaced by diagnostics tests in the same
+  file. The upstream additive-offset positions are not ported.
+- The `number` and quoted-field-name assertions are moved to AST acceptance:
+  FW206 and FW207 are semantic checks in `validate.ts` (spec §4.9), so the
+  parser must build the nodes and the validator reports them.
+- 6 `escape` tests are skipped: they target `Combinators.escape`, which has no
+  equivalent. The only escape rule that survives (`\<delim>` inside a quoted
+  string) is covered by `test/unit/cursor.spec.ts` and the string literal tests.
+- The two string tests in the upstream `escape` describe are covered by the
+  four literal-string tests and the cursor string tests.
+
+`test/parity/parser-fixtures.spec.ts` additionally parses all 18 vendored
+`.ward` fixtures (nine examples, nine integration wards) with zero diagnostics.
 
 ## Provenance rules
 
