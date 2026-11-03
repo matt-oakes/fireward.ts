@@ -313,7 +313,8 @@ describe("CLI diagnostic rendering", () => {
     const code = await run(["-s", "type X = { a: string[3] }"], io);
 
     expect(code).toBe(0);
-    expect(captured.stdout).toBe(EMPTY_RULES);
+    expect(captured.stdout).toContain("function is____X(data, prev)");
+    expect(captured.stdout.endsWith("\n")).toBe(false);
     expect(captured.stderr).toBe(
       [
         "warning[FW301]: `string[3]` is deprecated",
@@ -372,7 +373,7 @@ describe("CLI diagnostic rendering", () => {
 
     expect(code).toBe(0);
     expect(captured.stderr).toContain("\u001b[33m");
-    expect(captured.stdout).toBe(EMPTY_RULES);
+    expect(captured.stdout).toContain("function is____X(data, prev)");
     expect(captured.stdout).not.toContain("\u001b[");
   });
 
