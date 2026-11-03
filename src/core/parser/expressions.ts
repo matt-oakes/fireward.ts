@@ -1,5 +1,10 @@
 import type { BinOp, Expr, MapEntry, MapKey, NodeOrError, PathExprPart } from "../ast.js";
-import { DIAGNOSTIC_MESSAGES, type Diagnostic } from "../diagnostics.js";
+import {
+  DIAGNOSTIC_HELP,
+  DIAGNOSTIC_LABELS,
+  DIAGNOSTIC_MESSAGES,
+  type Diagnostic,
+} from "../diagnostics.js";
 import type { Span } from "../source.js";
 import { Cursor, type CursorOptions, type NumberToken } from "./cursor.js";
 import {
@@ -329,7 +334,7 @@ function tryParseAtom(cursor: Cursor): Expr | null {
 
   const number = cursor.takeNumber();
   if (number !== null) {
-    return numberNode(cursor, number);
+    return numberNode(number);
   }
 
   if (cursor.consumeKeyword("true")) {
@@ -469,7 +474,7 @@ function parseMapEntry(cursor: Cursor): NodeOrError<MapEntry> {
       span: found.span,
       label: `found ${quoteFound(found.text)}`,
       found: found.text,
-      help: ['map entries look like `{ "key": value }`'],
+      help: [...DIAGNOSTIC_HELP.missingMapKeyColon()],
     });
     recoverTo(cursor, [",", "}"]);
     return {
@@ -616,24 +621,10 @@ function parsePathPart(cursor: Cursor): PathExprPart | null {
   };
 }
 
-function numberNode(cursor: Cursor, token: NumberToken): Expr {
-  const value = Number(token.normalized);
-
-  if (token.kind === "int" && !Number.isSafeInteger(value)) {
-    cursor.report({
-      code: "FW209",
-      severity: "error",
-      message: DIAGNOSTIC_MESSAGES.unsafeInteger,
-      span: token.span,
-      label: `found \`${token.normalized}\``,
-      found: token.normalized,
-      help: ["JavaScript can represent integers exactly up to 2^53 - 1"],
-    });
-  }
-
+function numberNode(token: NumberToken): Expr {
   return {
     kind: "number",
-    value,
+    value: Number(token.normalized),
     numberKind: token.kind,
     span: token.span,
   };
@@ -680,10 +671,8 @@ function reportForbidden(cursor: Cursor, token: { text: string; span: Span }): v
   };
 
   if (token.text === "===") {
-    diagnostic.label = "use `==` instead";
-    diagnostic.help = [
-      "Firestore rules have no strict-equality operator; `==` is the equality test",
-    ];
+    diagnostic.label = DIAGNOSTIC_LABELS.strictEquality;
+    diagnostic.help = [...DIAGNOSTIC_HELP.strictEquality()];
   }
 
   cursor.report(diagnostic);

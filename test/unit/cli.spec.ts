@@ -277,6 +277,29 @@ describe("CLI I/O errors", () => {
 });
 
 describe("CLI compile results", () => {
+  it("writes validation warnings to stderr and exits 0", async () => {
+    const { io, captured } = createIO();
+
+    const code = await run(["-s", "type X = { a: string[3] }"], io);
+
+    expect(code).toBe(0);
+    expect(captured.stdout).toBe(EMPTY_RULES);
+    expect(captured.stderr).toContain("warning[FW301]: `string[3]` is deprecated");
+    expect(captured.stderr).not.toContain("could not compile");
+  });
+
+  it("writes nothing for validation errors", async () => {
+    const { io, captured } = createIO();
+
+    const code = await run(["-s", "type X = { a: Missing }"], io);
+
+    expect(code).toBe(1);
+    expect(captured.stdout).toBe("");
+    expect(captured.stderr).toContain("error[FW204]: unknown type `Missing`");
+    expect(captured.stderr).toContain("error: could not compile `<string>` (1 error)");
+    expect(captured.stderr).toContain("note: no rules or types were written");
+  });
+
   it("reports compile errors on stderr and exits 1", async () => {
     const { io, captured } = createIO();
 

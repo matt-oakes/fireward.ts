@@ -58,19 +58,11 @@ describe("numeric formatter", () => {
     expect(printExpression(expr)).toBe("7");
   });
 
-  it("reports unsafe integer literals as FW209", () => {
+  it("parses unsafe integer literals for the validator to reject", () => {
     const { expr, diagnostics } = parseExpression("9007199254740992");
 
-    expect(diagnostics).toHaveLength(1);
-    expect(diagnostics[0]).toMatchObject({
-      code: "FW209",
-      severity: "error",
-      message: "integer literal is outside the safe integer range",
-      found: "9007199254740992",
-      span: { start: 0, end: 16 },
-      label: "found `9007199254740992`",
-      help: ["JavaScript can represent integers exactly up to 2^53 - 1"],
-    });
+    // FW209 is a semantic check owned by validate.ts (spec §4.9).
+    expect(diagnostics).toEqual([]);
     expect(expr).toMatchObject({ kind: "number", numberKind: "int" });
   });
 

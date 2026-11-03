@@ -15,6 +15,7 @@ import type {
   TypeAlias,
   TypeRef,
 } from "../ast.js";
+import { DIAGNOSTIC_HELP, DIAGNOSTIC_MESSAGES } from "../diagnostics.js";
 import type { Cursor } from "./cursor.js";
 import { parseExpr } from "./expressions.js";
 import {
@@ -109,13 +110,11 @@ function reportTopLevelExpected(cursor: Cursor): void {
   cursor.report({
     code: "FW202",
     severity: "error",
-    message: "expected a top-level declaration",
+    message: DIAGNOSTIC_MESSAGES.expectedTopLevel,
     span: found.span,
     label: `found ${quoteFound(found.text)}`,
     found: found.text,
-    help: [
-      "top-level declarations are `type`, `function`, `match`, and option variables; the `service cloud.firestore` wrapper is added automatically",
-    ],
+    help: [...DIAGNOSTIC_HELP.expectedTopLevel()],
   });
 }
 
@@ -228,11 +227,11 @@ function reportMissingTypeEquals(cursor: Cursor): void {
   cursor.report({
     code: "FW102",
     severity: "error",
-    message: "expected `=` after type name",
+    message: DIAGNOSTIC_MESSAGES.missingTypeEquals,
     span: found.span,
     label: `found ${quoteFound(found.text)}`,
     found: found.text,
-    help: ["type declarations look like `type User = { ... }`"],
+    help: [...DIAGNOSTIC_HELP.missingTypeEquals()],
   });
 }
 

@@ -1,5 +1,5 @@
 import type { ErrorNode } from "../ast.js";
-import { DIAGNOSTIC_MESSAGES } from "../diagnostics.js";
+import { DIAGNOSTIC_HELP, DIAGNOSTIC_LABELS, DIAGNOSTIC_MESSAGES } from "../diagnostics.js";
 import type { Span } from "../source.js";
 import type { Cursor } from "./cursor.js";
 
@@ -53,10 +53,10 @@ export function reportUnterminatedString(cursor: Cursor, span: Span): void {
   cursor.report({
     code: "FW100",
     severity: "error",
-    message: "unterminated string",
+    message: DIAGNOSTIC_MESSAGES.unterminatedString,
     span,
-    label: "add a closing quote",
-    help: ["strings are single- or double-quoted and must be closed before end of input"],
+    label: DIAGNOSTIC_LABELS.unterminatedString,
+    help: [...DIAGNOSTIC_HELP.unterminatedString()],
   });
 }
 

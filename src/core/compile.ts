@@ -27,7 +27,11 @@ export type CompileResult = {
 export function compile(source: string, options: CompileOptions): CompileResult {
   const parseOptions = options.fileName === undefined ? {} : { fileName: options.fileName };
   const { ast, diagnostics } = parse(source, parseOptions);
-  const allDiagnostics = [...diagnostics, ...validate(ast)];
+  const validateOptions =
+    options.fileName === undefined ? { source } : { source, fileName: options.fileName };
+  const allDiagnostics = [...diagnostics, ...validate(ast, validateOptions)].sort(
+    (left, right) => left.span.start - right.span.start,
+  );
 
   if (allDiagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     return { ast, diagnostics: allDiagnostics };
