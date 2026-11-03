@@ -52,18 +52,18 @@ ported; a skipped test must be justified by dead code, a different
 architecture, or a replaced assertion. No skip may hide a behavioural
 difference — that would need a `docs/deviations.md` entry.
 
-| Upstream suite      | ~its | Disposition                                                                                                                                          |
-| ------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ParserSpec`        | 24   | **Skipped.** Tests the Haskell combinator library, which does not exist. Replaced by `test/unit/` tests for the cursor, expected sets, and recovery. |
-| `ExprParserSpec`    | 53   | **Ported** round-trip strings. Error-position assertions **replaced** by diagnostics tests.                                                          |
-| `RuleParserSpec`    | 58   | **Ported** AST-equality tests, translated to new node shapes. Error assertions **replaced** by diagnostics tests.                                    |
-| `RuleGeneratorSpec` | 27   | **Ported** exact-output goldens, including `indent.ward`/`indent.rules` and the smoke compile.                                                       |
-| `TSGeneratorSpec`   | 8    | **Ported** exact-output goldens, including `integration/wards/*.ts`.                                                                                 |
-| `LocSpec`           | 6    | **Skipped.** Tests dead location-diffing code.                                                                                                       |
-| `LogicPrinterSpec`  | 2    | **Skipped.** Tests an unused pretty-printer.                                                                                                         |
-| `RuleLangSpec`      | 1    | **Skipped.** Tests an internal CodePrinter that the rewrite does not have.                                                                           |
-| `OptionParserSpec`  | 1    | **Skipped.** Placeholder; CLI behaviour is covered by `test/unit/cli-args.spec.ts`.                                                                  |
-| `integration/` e2e  | ~64  | **Adopted** with refreshed deps and a patched harness.                                                                                               |
+| Upstream suite      | ~its | Disposition                                                                                                                                                                                                                                                                      |
+| ------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ParserSpec`        | 24   | **Skipped.** Tests the Haskell combinator library, which does not exist. Replaced by `test/unit/` tests for the cursor, expected sets, and recovery.                                                                                                                             |
+| `ExprParserSpec`    | 53   | **Ported** 44 round-trip assertions (43 unique inputs; upstream repeats one) and 2 AST assertions in `test/parity/expr-parser.spec.ts`. 6 error-position assertions **replaced** by `test/unit/expression-diagnostics.spec.ts`; the `passes for now` placeholder is **skipped**. |
+| `RuleParserSpec`    | 58   | **Ported** AST-equality tests, translated to new node shapes. Error assertions **replaced** by diagnostics tests.                                                                                                                                                                |
+| `RuleGeneratorSpec` | 27   | **Ported** exact-output goldens, including `indent.ward`/`indent.rules` and the smoke compile.                                                                                                                                                                                   |
+| `TSGeneratorSpec`   | 8    | **Ported** exact-output goldens, including `integration/wards/*.ts`.                                                                                                                                                                                                             |
+| `LocSpec`           | 6    | **Skipped.** Tests dead location-diffing code.                                                                                                                                                                                                                                   |
+| `LogicPrinterSpec`  | 2    | **Skipped.** Tests an unused pretty-printer.                                                                                                                                                                                                                                     |
+| `RuleLangSpec`      | 1    | **Skipped.** Tests an internal CodePrinter that the rewrite does not have.                                                                                                                                                                                                       |
+| `OptionParserSpec`  | 1    | **Skipped.** Placeholder; CLI behaviour is covered by `test/unit/cli-args.spec.ts`.                                                                                                                                                                                              |
+| `integration/` e2e  | ~64  | **Adopted** with refreshed deps and a patched harness.                                                                                                                                                                                                                           |
 
 ## Provenance rules
 

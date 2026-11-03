@@ -52,6 +52,20 @@ export const DIAGNOSTIC_CODES = {
 } as const satisfies Record<string, DiagnosticCode>;
 
 /**
+ * Message builders for the diagnostics implemented so far.
+ *
+ * Wording is part of the public diagnostic contract (spec Appendix A), so it
+ * lives in one place rather than being scattered through the parser.
+ */
+export const DIAGNOSTIC_MESSAGES = {
+  syntax: (expected: string, found: string) => `expected ${expected}, found ${found}`,
+  unexpected: (found: string) => `unexpected ${found}`,
+  missingColon: "expected `:` after map key",
+  forbiddenSymbol: (symbol: string) => `\`${symbol}\` is not allowed in .ward expressions`,
+  unsafeInteger: "integer literal is outside the safe integer range",
+} as const;
+
+/**
  * An invariant failure inside the compiler. The CLI renders this as FW900 and
  * exits 70. The original error is available as `cause`.
  */
