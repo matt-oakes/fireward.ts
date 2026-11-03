@@ -868,6 +868,7 @@ test/
 - The generated TS types compile-check the test payloads.
 - Run via `pnpm exec firebase emulators:exec --only firestore "vitest run --config test/e2e/vitest.config.ts"`.
 - Any e2e skip or assertion change needs a ledger entry; the default is to keep the upstream semantics.
+- `arraysAndTuples.ward` is compiled from a derived source because FW203 rejects its four typed `allow read, write` directives. The vendored fixture stays byte-for-byte; D25 records the adaptation.
 
 ### 7.8 Smoke corpus
 
@@ -905,6 +906,7 @@ The canonical ledger is [docs/deviations.md](./deviations.md). Summary:
 | D22 | Migration    | None                                          | Docs guide; no codemod                                 |
 | D23 | CLI          | `-V` prints `2.0.19`                          | Prints `fireward.ts` version                           |
 | D24 | CLI          | Upstream `usageInfo` text                     | New help text                                          |
+| D25 | E2E harness  | Typed `allow read, write` fixture compiles    | Derived source splits the directive; fixture untouched |
 
 Preserved on purpose (not deviations): `rules_version` always `'2'`; option vars verbatim; `is____X`; `is______PathType` (six underscores); wrapper; TS preamble; spacing; blank lines; no trailing newline; comments discarded; duplicate fields unchecked; primitive-shadowing aliases unchecked; recursive aliases allowed; unknown option vars verbatim; one-expression function bodies; no block comments/exponent literals/chained indexing/single-quoted map keys; no config files/watch mode/multiple outputs.
 
