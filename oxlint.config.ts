@@ -12,7 +12,7 @@ export default defineConfig({
   ignorePatterns: [
     // Vendored upstream fixtures are copied byte-for-byte; never lint them.
     "test/e2e/wards/**",
-    "test/parity/fixtures/**",
+    "test/backwards-compatibility/fixtures/**",
   ],
   options: {
     typeAware: true,

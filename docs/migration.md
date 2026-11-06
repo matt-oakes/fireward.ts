@@ -170,9 +170,9 @@ If your build used the old permissive CLI behaviour, update the script rather th
 
 ## What `1.0.0` means
 
-`1.0.0` means **semantic parity with `fireward` 2.0.19**, not byte-identical output. The parity oracle ports the upstream unit and e2e suites; the deviation ledger records every intentional difference. Generated-output quirks are preserved by default: the `is____X` and `is______PathType` names, the wrapper, the TypeScript preamble, spacing, blank lines, and the lack of a trailing newline.
+`1.0.0` means **semantic parity with `fireward` 2.0.19**, not byte-identical output. The backwards compatibility tests port the upstream unit and e2e suites; the deviation ledger records every intentional difference. Generated-output quirks are preserved by default: the `is____X` and `is______PathType` names, the wrapper, the TypeScript preamble, spacing, blank lines, and the lack of a trailing newline.
 
-Before 1.0.0 the package is pre-release and the library API is experimental. `1.0.0-beta.1` is published under the `beta` dist-tag once the oracle is green; `1.0.0` follows after a soak.
+Before 1.0.0 the package is pre-release and the library API is experimental. `1.0.0-beta.1` is published under the `beta` dist-tag once the backwards compatibility tests are green; `1.0.0` follows after a soak.
 
 ## Migration checklist
 

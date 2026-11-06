@@ -13,8 +13,8 @@ export default defineConfig({
       },
       {
         test: {
-          name: "parity",
-          include: ["test/parity/**/*.spec.ts"],
+          name: "backwards-compatibility",
+          include: ["test/backwards-compatibility/**/*.spec.ts"],
           environment: "node",
         },
       },

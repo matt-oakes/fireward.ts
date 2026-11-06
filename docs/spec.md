@@ -2,9 +2,9 @@
 
 **Status:** accepted — implementation may start.
 **Provenance:** synthesized from the wayfinder map [Map: the Fireward.ts rewrite](https://github.com/matt-oakes/fireward.ts/issues/1) and tickets #2–#6, 2026-11-02. The upstream reference is [bijoutrouvaille/fireward](https://github.com/bijoutrouvaille/fireward) at commit `ac14c5fa21596a10a15ede30a7b7fb737a4aee8d` (npm `fireward` 2.0.19).
-**Normative hierarchy:** this spec and [the deviation ledger](./deviations.md) override everything else. The ported golden tests in `test/parity/` pin exact output. Upstream source at the commit above is the fallback for generator behaviour this spec does not spell out. The [upstream analysis](./research/fireward-upstream-analysis.md) is explanatory, not normative; where it disagrees with upstream source or fixtures, the source/fixtures win. ADRs record why; they do not override this spec.
+**Normative hierarchy:** this spec and [the deviation ledger](./deviations.md) override everything else. The ported golden tests in `test/backwards-compatibility/` pin exact output. Upstream source at the commit above is the fallback for generator behaviour this spec does not spell out. The [upstream analysis](./research/fireward-upstream-analysis.md) is explanatory, not normative; where it disagrees with upstream source or fixtures, the source/fixtures win. ADRs record why; they do not override this spec.
 
-> If implementation discovers a contradiction between this spec and the oracle, stop and reopen the map. Do not silently choose.
+> If implementation discovers a contradiction between this spec and the backwards compatibility tests, stop and reopen the map. Do not silently choose.
 
 ---
 
@@ -16,7 +16,7 @@ The rewrite exists to make the compiler maintainable, diagnosable, and extensibl
 
 ### 1.1 Destination
 
-A shipped `fireward.ts` 1.0.0 that is a semantic drop-in for `fireward` 2.0.19: the same `.ward` input produces functionally equivalent rules and types, the CLI accepts the same flags, and the rewrite's own test suite plus the ported parity oracle prove it.
+A shipped `fireward.ts` 1.0.0 that is a semantic drop-in for `fireward` 2.0.19: the same `.ward` input produces functionally equivalent rules and types, the CLI accepts the same flags, and the rewrite's own test suite plus the ported backwards compatibility tests prove it.
 
 ### 1.2 Non-goals
 
@@ -29,11 +29,11 @@ A shipped `fireward.ts` 1.0.0 that is a semantic drop-in for `fireward` 2.0.19: 
 - Formatting or linting `.ward` files.
 - Semantic evaluation or type-checking of rule conditions beyond what the original does.
 
-### 1.3 Compatibility bar
+### 1.3 Backwards compatibility bar
 
 **Semantic compatibility:** the same input produces functionally equivalent rules and types. Cosmetic output differences are allowed. **Generated-output quirks are preserved** — `is____X` naming, the canonical expression printer, the wrapper, the TS preamble, spacing, blank lines, and the absence of a trailing newline. **CLI footguns are fixed loudly** and every deliberate difference is recorded in [the deviation ledger](./deviations.md).
 
-The parity oracle is the original's test suites, ported: the golden unit tests translated to vitest, the TypeScript e2e suite adopted with refreshed dependencies, and the 74 KB `smoke-test.ward` corpus as a large-file fixture. See §7.
+The backwards compatibility tests are the original's test suites, ported: the golden unit tests translated to vitest, the TypeScript e2e suite adopted with refreshed dependencies, and the 74 KB `smoke-test.ward` corpus as a large-file fixture. See §7.
 
 ---
 
@@ -41,20 +41,20 @@ The parity oracle is the original's test suites, ported: the golden unit tests t
 
 ### 2.1 Package identity
 
-| Field            | Value                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| `name`           | `fireward.ts`                                                                                           |
-| `version`        | `0.1.0` during implementation; `1.0.0-beta.1` when the oracle is green; `1.0.0` after a soak (see §2.4) |
-| `description`    | A TypeScript rewrite of Fireward. A tool to generate Firestore rules and TypeScript types.              |
-| `license`        | MIT, with attribution to the original (see §2.5)                                                        |
-| `author`         | Matt Oakes `<hello@mattoakes.net>`                                                                      |
-| `type`           | `module`                                                                                                |
-| `engines.node`   | `>=22`                                                                                                  |
-| `packageManager` | `pnpm@12.15.0`                                                                                          |
-| `bin`            | `{ "fireward": "./dist/cli.js" }`                                                                       |
-| `files`          | `dist`, `README.md`, `LICENSE`                                                                          |
-| `sideEffects`    | `false`                                                                                                 |
-| `publishConfig`  | `{ "access": "public", "provenance": true }`                                                            |
+| Field            | Value                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `name`           | `fireward.ts`                                                                                                                   |
+| `version`        | `0.1.0` during implementation; `1.0.0-beta.1` when the backwards compatibility tests are green; `1.0.0` after a soak (see §2.4) |
+| `description`    | A TypeScript rewrite of Fireward. A tool to generate Firestore rules and TypeScript types.                                      |
+| `license`        | MIT, with attribution to the original (see §2.5)                                                                                |
+| `author`         | Matt Oakes `<hello@mattoakes.net>`                                                                                              |
+| `type`           | `module`                                                                                                                        |
+| `engines.node`   | `>=22`                                                                                                                          |
+| `packageManager` | `pnpm@12.15.0`                                                                                                                  |
+| `bin`            | `{ "fireward": "./dist/cli.js" }`                                                                                               |
+| `files`          | `dist`, `README.md`, `LICENSE`                                                                                                  |
+| `sideEffects`    | `false`                                                                                                                         |
+| `publishConfig`  | `{ "access": "public", "provenance": true }`                                                                                    |
 
 Add `repository`, `homepage`, `bugs`, and `keywords` pointing at `github.com/matt-oakes/fireward.ts`.
 
@@ -96,15 +96,15 @@ compile(source: string, options: {
 ### 2.4 Versioning and release
 
 - Implementation versions are `0.x` and are not published to `latest`.
-- `1.0.0-beta.1` is published under the `beta` dist-tag once every parity and e2e test is green on Node 22 and 24.
-- `1.0.0` is published under `latest` after a soak of at least one week with no parity regressions.
+- `1.0.0-beta.1` is published under the `beta` dist-tag once every backwards compatibility and e2e test is green on Node 22 and 24.
+- `1.0.0` is published under `latest` after a soak of at least one week with no backwards compatibility regressions.
 - `1.0.0` means **semantic parity with `fireward` 2.0.19**, not byte-identical output. The migration guide says this explicitly.
 - After 1.0.0: a new error that rejects previously accepted input is a **major** change; a new warning is **minor**; a new feature is **minor**; a bug fix is **patch**.
 - Release is triggered by a `v*` tag. The tag must match `package.json`'s `version`. The workflow publishes with `npm publish --provenance --access public` and creates a GitHub Release with generated notes. No `CHANGELOG.md` in v1; release notes live in GitHub Releases.
 
 ### 2.5 License and attribution
 
-Add a `LICENSE` file with the MIT text for the rewrite (© 2026 Matt Oakes) and a notice preserving the original's MIT copyright (© 2017–2020 Bijou Trouvaille). `test/parity/README.md` records the upstream commit, the MIT attribution, and the ported/skipped/replaced table. Ported fixtures retain their upstream provenance.
+Add a `LICENSE` file with the MIT text for the rewrite (© 2026 Matt Oakes) and a notice preserving the original's MIT copyright (© 2017–2020 Bijou Trouvaille). `test/backwards-compatibility/README.md` records the upstream commit, the MIT attribution, and the ported/skipped/replaced table. Ported fixtures retain their upstream provenance.
 
 ---
 
@@ -780,11 +780,11 @@ Rendering rules:
 
 ---
 
-## 7. Compatibility and the parity oracle
+## 7. Compatibility and the backwards compatibility tests
 
-### 7.1 Compat bar
+### 7.1 Backwards compatibility bar
 
-Semantic compatibility: same input, functionally equivalent rules and types. Cosmetic output differences are allowed, but generated-output quirks are preserved by default. The parity oracle judges equivalence; the deviation ledger records every intentional difference.
+Semantic compatibility: same input, functionally equivalent rules and types. Cosmetic output differences are allowed, but generated-output quirks are preserved by default. The backwards compatibility tests judge equivalence; the deviation ledger records every intentional difference.
 
 ### 7.2 Deviation policy
 
@@ -793,7 +793,7 @@ Semantic compatibility: same input, functionally equivalent rules and types. Cos
 - Generated-output quirks are preserved: `is____X`, `is______PathType`, canonical printer, wrapper, TS preamble, spacing, blank lines, no trailing newline.
 - Every deliberate difference is in [docs/deviations.md](./deviations.md) with original behaviour, rewrite behaviour, rationale, and affected tests.
 
-### 7.3 Parity oracle strategy
+### 7.3 Backwards compatibility test strategy
 
 - Port the upstream golden unit tests to vitest, preserving their **semantics** at all times. Rewrite them in vitest style; do not vendor Haskell.
 - Port `ExprParserSpec`'s round-trip strings exactly; replace its error-position assertions with new diagnostics tests (those positions are the bug being fixed).
@@ -802,7 +802,7 @@ Semantic compatibility: same input, functionally equivalent rules and types. Cos
 - Adopt all nine e2e specs (~64 its) with refreshed dependencies and a patched harness; keep behavioural assertions (`assertSucceeds`/`assertFails`), not exact rule text.
 - Use `smoke-test.ward` as a compile fixture (rules + TS) and a non-gating perf smoke.
 - Never use `integration/default.rules` (stale output from an older generator).
-- Ported tests live in `test/parity/` with a `README.md` recording upstream commit `ac14c5f…`, MIT attribution, and a ported/skipped/replaced table.
+- Ported tests live in `test/backwards-compatibility/` with a `README.md` recording upstream commit `ac14c5f…`, MIT attribution, and a ported/skipped/replaced table.
 
 ### 7.4 Ported / skipped / replaced
 
@@ -826,7 +826,7 @@ Every skip is justified by dead code, a different architecture, or a replaced as
 ```
 test/
 ├── unit/                     # the rewrite's own tests
-├── parity/
+├── backwards-compatibility/
 │   ├── README.md             # upstream commit, MIT attribution, ported/skipped/replaced table
 │   ├── fixtures/
 │   │   ├── upstream/         # 9 examples/*.ward (including smoke-test.ward), plus indent.rules
@@ -845,17 +845,17 @@ test/
     └── vitest.config.ts
 ```
 
-- The 18 upstream `.ward` files are `examples/*.ward` (9) plus `integration/wards/*.ward` (9). The 9 examples live in `test/parity/fixtures/upstream/`; the 9 integration wards live in `test/e2e/wards/` and are also read by the parity suite. Copy them with provenance; do not edit them.
-- `test/e2e/wards/*.ts` are both the e2e imports and the TS golden snapshots. `test/parity/ts-generator.spec.ts` reads them.
-- `test/parity/fixtures/upstream/indent.rules` is the upstream golden rules fixture.
-- `test/parity/fixtures/upstream/smoke-test.ward` is the 74 KB corpus.
-- `test/parity/README.md` records the upstream commit, the MIT notice, and the table above.
+- The 18 upstream `.ward` files are `examples/*.ward` (9) plus `integration/wards/*.ward` (9). The 9 examples live in `test/backwards-compatibility/fixtures/upstream/`; the 9 integration wards live in `test/e2e/wards/` and are also read by the backwards compatibility suite. Copy them with provenance; do not edit them.
+- `test/e2e/wards/*.ts` are both the e2e imports and the TS golden snapshots. `test/backwards-compatibility/ts-generator.spec.ts` reads them.
+- `test/backwards-compatibility/fixtures/upstream/indent.rules` is the upstream golden rules fixture.
+- `test/backwards-compatibility/fixtures/upstream/smoke-test.ward` is the 74 KB corpus.
+- `test/backwards-compatibility/README.md` records the upstream commit, the MIT notice, and the table above.
 - `test/e2e/README.md` records how the suite was adapted (deps refreshed, `execPath` replaced by the public API, Mocha→vitest).
 
 ### 7.6 Normative order
 
 1. This spec and `docs/deviations.md`.
-2. Ported golden tests in `test/parity/`.
+2. Ported golden tests in `test/backwards-compatibility/`.
 3. Upstream source at `ac14c5f…` for generator behaviour not spelled out here.
 4. The upstream analysis (explanatory only).
 
@@ -927,7 +927,7 @@ Build in vertical slices. Each slice is test-first: write or port the failing te
 **Goal:** the package and CLI exist and compile an empty file.
 
 - Package metadata: `bin`, `exports`, `engines`, `files`, `packageManager`, `publishConfig`.
-- `tsdown` entries for `src/index.ts` and `src/cli/main.ts`; vitest projects for unit/parity.
+- `tsdown` entries for `src/index.ts` and `src/cli/main.ts`; vitest projects for unit/backwards-compatibility.
 - `source.ts`, `diagnostics.ts` (types + registry skeleton), `ast.ts` (`File` + `ErrorNode`), `parser/index.ts` (returns empty `File`), `compile.ts` (parse→validate→generate; rules wrapper only), `cli/args.ts`, `cli/main.ts`, `cli/render.ts` (minimal).
 - Tests: CLI reads stdin/`-i`/`-s`, writes stdout/`-o`, exit codes, help/version, empty file → wrapper; `parse`/`compile` API shape.
 
@@ -990,19 +990,19 @@ Build in vertical slices. Each slice is test-first: write or port the failing te
 
 **Exit:** rendering matches the eight prototype cases; CLI contract tests green; `-o` untouched on errors.
 
-### Slice 8 — Docs, parity audit, release
+### Slice 8 — Docs, backwards compatibility audit, release
 
 **Goal:** the public package is ready.
 
-- `README.md`, `docs/language.md`, `docs/migration.md`, `docs/deviations.md` final, `LICENSE`, `test/parity/README.md`, `test/e2e/README.md`.
-- Full parity audit: every upstream test accounted for; e2e green; smoke corpus; `pnpm pack --dry-run`.
+- `README.md`, `docs/language.md`, `docs/migration.md`, `docs/deviations.md` final, `LICENSE`, `test/backwards-compatibility/README.md`, `test/e2e/README.md`.
+- Full backwards compatibility audit: every upstream test accounted for; e2e green; smoke corpus; `pnpm pack --dry-run`.
 - CI workflows; release dry-run; `1.0.0-beta.1`.
 
-**Exit:** full oracle green on Node 22 and 24; docs complete; package publishable.
+**Exit:** all backwards compatibility tests green on Node 22 and 24; docs complete; package publishable.
 
 ### Definition of done
 
-- All parity tests ported/skipped/replaced per §7.4; the README table is complete.
+- All backwards compatibility tests ported/skipped/replaced per §7.4; the README table is complete.
 - All e2e specs green on Node 22 and 24.
 - `smoke-test.ward` compiles to rules and TS without errors.
 - CLI contract tests green; diagnostic rendering matches the prototype's eight cases.
@@ -1035,9 +1035,9 @@ Build in vertical slices. Each slice is test-first: write or port the failing te
 6. `pnpm test:lint`.
 7. `pnpm test:types`.
 8. `pnpm test:unit`.
-9. `pnpm test:parity`.
+9. `pnpm test:backwards-compatibility`.
 10. `pnpm build`.
-11. Smoke: `node dist/cli.js -i test/parity/fixtures/upstream/smoke-test.ward > /dev/null`.
+11. Smoke: `node dist/cli.js -i test/backwards-compatibility/fixtures/upstream/smoke-test.ward > /dev/null`.
 12. `pnpm pack --dry-run`.
 
 **`e2e` job**
@@ -1072,9 +1072,9 @@ Pre-release versions (`1.0.0-beta.x`) publish with `--tag beta`; stable versions
 ```
 pnpm install
 pnpm test:unit
-pnpm test:parity
+pnpm test:backwards-compatibility
 pnpm test:e2e
-pnpm test            # format + lint + types + unit + parity
+pnpm test            # format + lint + types + unit + backwards compatibility
 pnpm build
 pnpm bench:smoke
 ```
@@ -1093,7 +1093,7 @@ pnpm bench:smoke
 - `docs/deviations.md`: the canonical ledger.
 - `docs/spec.md`: this spec.
 - `docs/adr/0001`–`0005`.
-- `test/parity/README.md`, `test/e2e/README.md`: provenance and adaptation notes.
+- `test/backwards-compatibility/README.md`, `test/e2e/README.md`: provenance and adaptation notes.
 - `LICENSE`: MIT with upstream attribution.
 
 No docs site, playground, Docker image, or codemod.
@@ -1121,7 +1121,7 @@ Until 1.0.0, the README says the package is pre-release and links to the spec. A
 - [ADR-0002: Expression trees use Firestore precedence, not upstream's flat chain](./adr/0002-precedence-correct-expression-trees.md)
 - [ADR-0003: Hand-written recursive descent parser](./adr/0003-hand-written-recursive-descent-parser.md)
 - [ADR-0004: Structured diagnostics with stable codes](./adr/0004-structured-diagnostics-with-stable-codes.md)
-- [ADR-0005: Parity oracle and deviation policy](./adr/0005-parity-oracle-and-deviation-policy.md)
+- [ADR-0005: Backwards compatibility tests and deviation policy](./adr/0005-backwards-compatibility-tests-and-deviation-policy.md)
 
 ---
 
@@ -1165,7 +1165,7 @@ Notes:
 - `integration/wards/*.ts` are upstream's generated TS snapshots; they become `test/e2e/wards/*.ts`.
 - `integration/default.rules` is stale output from an older generator; do not use it.
 - The upstream analysis's "seven underscores" for `is______PathType` is a miscount: the actual fixture and generator produce **six** (`is____` + `__PathType`). The spec and tests pin six.
-- Ported tests are rewritten in vitest; the Haskell source is not vendored. The MIT notice and provenance live in `test/parity/README.md`.
+- Ported tests are rewritten in vitest; the Haskell source is not vendored. The MIT notice and provenance live in `test/backwards-compatibility/README.md`.
 
 ---
 

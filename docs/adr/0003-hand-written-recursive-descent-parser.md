@@ -2,7 +2,7 @@
 
 ## Context
 
-The `.ward` grammar is char-level: spaced floats (`3 . 14`), path literals with `$(…)` interpolation whose `/` is context-dependent, dotted chains, quoted Unicode field names, and `:`/`-` inside path segments. The rewrite's defining feature is full diagnostics — exact positions, expected/found, and multiple errors from one run — and the grammar is frozen at upstream v2.0.19, pinned by the ported parity oracle. A parser survey and two head-to-head spikes (hand-written vs Chevrotain) were run before this decision.
+The `.ward` grammar is char-level: spaced floats (`3 . 14`), path literals with `$(…)` interpolation whose `/` is context-dependent, dotted chains, quoted Unicode field names, and `:`/`-` inside path segments. The rewrite's defining feature is full diagnostics — exact positions, expected/found, and multiple errors from one run — and the grammar is frozen at upstream v2.0.19, pinned by the ported backwards compatibility tests. A parser survey and two head-to-head spikes (hand-written vs Chevrotain) were run before this decision.
 
 ## Decision
 
@@ -20,5 +20,5 @@ Fireward.ts uses a hand-written recursive descent parser with a designed diagnos
 - We own the parser and its tests: roughly 1.5–2.5k LoC for the full grammar plus the diagnostics core.
 - No incremental parsing. Irrelevant at `.ward` file sizes; a future editor grammar is Lezer's job.
 - Recovery sync points are hand-designed (top-level starts, `;`, `}`, `,`, `)`, `]`) and need their own tests.
-- The usual hand-written risk — grammar churn — does not apply: the grammar is frozen and the parity oracle pins it.
+- The usual hand-written risk — grammar churn — does not apply: the grammar is frozen and the backwards compatibility tests pin it.
 - The diagnostics core is the part that must be designed properly, not accreted; ADR-0004 records its shape.

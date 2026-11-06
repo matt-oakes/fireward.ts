@@ -18,7 +18,7 @@ match /users/{userId} is User {
 
 ## Status
 
-**Pre-release.** The package is at `1.0.0-beta.1`: the parity oracle is green on Node 22 and 24, and `1.0.0` follows after a soak. `1.0.0` will mean **semantic parity with `fireward` 2.0.19**, not byte-identical output. Every deliberate difference is recorded in [docs/deviations.md](docs/deviations.md), and the implementation contract is [docs/spec.md](docs/spec.md).
+**Pre-release.** The package is at `1.0.0-beta.1`: the backwards compatibility tests are green on Node 22 and 24, and `1.0.0` follows after a soak. `1.0.0` will mean **semantic parity with `fireward` 2.0.19**, not byte-identical output. Every deliberate difference is recorded in [docs/deviations.md](docs/deviations.md), and the implementation contract is [docs/spec.md](docs/spec.md).
 
 ## Install
 
@@ -150,7 +150,7 @@ const parsed = parse(source);
 
 ```sh
 pnpm install
-pnpm test          # format, lint, types, unit, and parity
+pnpm test          # format, lint, types, unit, and backwards compatibility
 pnpm build
 pnpm test:e2e      # Firestore emulator; requires Java 21+
 ```
@@ -171,4 +171,4 @@ The release workflow runs the check suite and the e2e suite before publishing.
 
 ## Licence and attribution
 
-Fireward.ts is MIT licensed, © 2026 Matt Oakes. It is a TypeScript rewrite of Fireward, which is MIT licensed, © 2017–2020 Bijou Trouvaille. The original copyright and licence text are preserved in [LICENSE](LICENSE). Ported fixtures and tests retain their upstream provenance; see [test/parity/README.md](test/parity/README.md).
+Fireward.ts is MIT licensed, © 2026 Matt Oakes. It is a TypeScript rewrite of Fireward, which is MIT licensed, © 2017–2020 Bijou Trouvaille. The original copyright and licence text are preserved in [LICENSE](LICENSE). Ported fixtures and tests retain their upstream provenance; see [test/backwards-compatibility/README.md](test/backwards-compatibility/README.md).

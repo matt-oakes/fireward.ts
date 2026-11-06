@@ -7,7 +7,7 @@ import { parse } from "../../src/core/parser/index.js";
 /**
  * Unit coverage for the rules generator's quirks and primitive mappings.
  *
- * The exact upstream goldens live in `test/parity/rule-generator.spec.ts`;
+ * The exact upstream goldens live in `test/backwards-compatibility/rule-generator.spec.ts`;
  * these tests pin behaviour the upstream suite does not cover: the wrapper's
  * option variables, the no-trailing-newline invariant, grouped types, `null`,
  * and every primitive mapping.

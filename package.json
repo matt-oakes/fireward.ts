@@ -57,10 +57,10 @@
     "test:format": "oxfmt --check",
     "test:lint": "oxlint",
     "test:unit": "vitest run --project unit",
-    "test:parity": "vitest run --project parity",
+    "test:backwards-compatibility": "vitest run --project backwards-compatibility",
     "test:e2e": "firebase emulators:exec --only firestore --project demo-fireward --config test/e2e/firebase.json \"vitest run --config test/e2e/vitest.config.ts\"",
     "bench:smoke": "node scripts/bench-smoke.mjs",
-    "test": "pnpm run test:format && pnpm run test:lint && pnpm run test:types && pnpm run test:unit && pnpm run test:parity"
+    "test": "pnpm run \"/^test:.*/\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",

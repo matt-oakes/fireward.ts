@@ -1,6 +1,6 @@
-# End-to-end parity suite
+# End-to-end backwards compatibility suite
 
-The e2e suite is the behavioural half of the parity oracle: it compiles each
+The e2e suite is the behavioural half of the backwards compatibility tests: it compiles each
 `.ward` fixture through the public `compile` API, loads the generated rules
 into the Firestore emulator, and asserts with `assertSucceeds` / `assertFails`
 that the rules allow and deny the same operations as upstream Fireward.
@@ -11,25 +11,25 @@ that the rules allow and deny the same operations as upstream Fireward.
 - Commit: [`ac14c5fa21596a10a15ede30a7b7fb737a4aee8d`](https://github.com/bijoutrouvaille/fireward/tree/ac14c5fa21596a10a15ede30a7b7fb737a4aee8d)
 - Upstream suite: `integration/` (TypeScript + Mocha + `ts-mocha` + chai)
 - Licence: MIT, © 2017–2020 Bijou Trouvaille; the full notice is in
-  [`test/parity/README.md`](../parity/README.md)
+  [`test/backwards-compatibility/README.md`](../backwards-compatibility/README.md)
 
 The nine `.ward` files and the nine generated `.ts` snapshots in `wards/` were
 copied unedited from `integration/wards/`. They are both the e2e inputs and the
-TypeScript golden snapshots for the parity TS suite (ticket #16). The fixture
-manifest and integrity check live in `test/parity/`.
+TypeScript golden snapshots for the backwards compatibility TS suite (ticket #16). The fixture
+manifest and integrity check live in `test/backwards-compatibility/`.
 
 ## Layout
 
-| Path                        | Purpose                                                                      |
-| --------------------------- | ---------------------------------------------------------------------------- |
-| `test/e2e/test/*.spec.ts`   | Nine behavioural specs ported from upstream, plus the smoke/harness spec     |
-| `test/e2e/util/rules.ts`    | Compiles a `.ward` fixture through `compile`; renders diagnostics on failure |
-| `test/e2e/util/emulator.ts` | Initializes a rules test environment for one fixture                         |
-| `test/e2e/wards/*.ward`     | Vendored upstream fixtures; never edited                                     |
-| `test/e2e/wards/*.ts`       | Committed upstream TypeScript snapshots; used as the e2e type imports        |
-| `test/e2e/firebase.json`    | Firestore emulator config (port 8981, matching upstream)                     |
-| `test/e2e/firestore.rules`  | Minimal deny-all rules file required by the emulator config                  |
-| `test/e2e/vitest.config.ts` | Separate vitest project; the root unit/parity projects ignore it             |
+| Path                        | Purpose                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| `test/e2e/test/*.spec.ts`   | Nine behavioural specs ported from upstream, plus the smoke/harness spec          |
+| `test/e2e/util/rules.ts`    | Compiles a `.ward` fixture through `compile`; renders diagnostics on failure      |
+| `test/e2e/util/emulator.ts` | Initializes a rules test environment for one fixture                              |
+| `test/e2e/wards/*.ward`     | Vendored upstream fixtures; never edited                                          |
+| `test/e2e/wards/*.ts`       | Committed upstream TypeScript snapshots; used as the e2e type imports             |
+| `test/e2e/firebase.json`    | Firestore emulator config (port 8981, matching upstream)                          |
+| `test/e2e/firestore.rules`  | Minimal deny-all rules file required by the emulator config                       |
+| `test/e2e/vitest.config.ts` | Separate vitest project; the root unit/backwards-compatibility projects ignore it |
 
 ## Running
 
@@ -65,15 +65,15 @@ versions in `package.json` and pinned in `pnpm-lock.yaml`.
 Upstream's runner and compiler coupling are not reusable. The rewrite keeps
 the behavioural assertions and changes the plumbing:
 
-| Concern      | Upstream                                              | Fireward.ts                                                                                                              |
-| ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Dependencies | `firebase` 9.1.3, `firebase-tools` 9.20.0, Mocha 6    | Current `@firebase/rules-unit-testing`, `firebase`, `firebase-tools`, `vitest`, `typescript`; pinned in `pnpm-lock.yaml` |
-| Compiler     | `util/rules.ts` spawns the Stack-built Haskell binary | `test/e2e/util/rules.ts` calls the public `compile` API                                                                  |
-| Test runner  | Mocha + `ts-mocha` + chai                             | vitest                                                                                                                   |
-| Rules input  | `-i wards/<name>.ward` via the binary                 | `compile(source, { language: "rules" })`                                                                                 |
-| Types input  | `-l typescript` via the binary                        | Committed `wards/*.ts` snapshots, generated by the rewrite and compared byte-for-byte by the parity TS suite             |
-| Assertions   | `assertSucceeds` / `assertFails`                      | Unchanged; behavioural, not exact rule text                                                                              |
-| Command      | `firebase emulators:exec "ts-mocha …"`                | `pnpm test:e2e`                                                                                                          |
+| Concern      | Upstream                                              | Fireward.ts                                                                                                                   |
+| ------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Dependencies | `firebase` 9.1.3, `firebase-tools` 9.20.0, Mocha 6    | Current `@firebase/rules-unit-testing`, `firebase`, `firebase-tools`, `vitest`, `typescript`; pinned in `pnpm-lock.yaml`      |
+| Compiler     | `util/rules.ts` spawns the Stack-built Haskell binary | `test/e2e/util/rules.ts` calls the public `compile` API                                                                       |
+| Test runner  | Mocha + `ts-mocha` + chai                             | vitest                                                                                                                        |
+| Rules input  | `-i wards/<name>.ward` via the binary                 | `compile(source, { language: "rules" })`                                                                                      |
+| Types input  | `-l typescript` via the binary                        | Committed `wards/*.ts` snapshots, generated by the rewrite and compared byte-for-byte by the backwards compatibility TS suite |
+| Assertions   | `assertSucceeds` / `assertFails`                      | Unchanged; behavioural, not exact rule text                                                                                   |
+| Command      | `firebase emulators:exec "ts-mocha …"`                | `pnpm test:e2e`                                                                                                               |
 
 The nine specs (`arraysAndTuples`, `const`, `expressions`, `logic`,
 `optionalTypes`, `paths`, `primitiveTypes`, `simple`, `validations`) cover
@@ -117,7 +117,7 @@ See [D25 in the deviation ledger](../../docs/deviations.md#d25--e2e-adaptation-f
 ## Smoke corpus
 
 `test/e2e/test/smoke.spec.ts` compiles
-`test/parity/fixtures/upstream/smoke-test.ward` (74,882 bytes) to rules and
+`test/backwards-compatibility/fixtures/upstream/smoke-test.ward` (74,882 bytes) to rules and
 TypeScript with zero diagnostics. It asserts the wrapper/preamble is present,
 not a full TypeScript golden; the TS output is preamble plus blank lines.
 

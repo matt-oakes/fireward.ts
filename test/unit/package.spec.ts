@@ -54,7 +54,9 @@ describe("package metadata", () => {
     const scripts = pkg.scripts as Record<string, string>;
 
     expect(scripts["test:unit"]).toBe("vitest run --project unit");
-    expect(scripts["test:parity"]).toBe("vitest run --project parity");
+    expect(scripts["test:backwards-compatibility"]).toBe(
+      "vitest run --project backwards-compatibility",
+    );
     expect(scripts.build).toBe("tsdown");
   });
 });

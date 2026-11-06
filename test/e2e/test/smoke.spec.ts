@@ -7,7 +7,7 @@ import { compile } from "../../../src/index.js";
 import { adaptVendoredSource, compileRules, getRules } from "../util/rules.js";
 
 const smokePath = fileURLToPath(
-  new URL("../../parity/fixtures/upstream/smoke-test.ward", import.meta.url),
+  new URL("../../backwards-compatibility/fixtures/upstream/smoke-test.ward", import.meta.url),
 );
 const arraysAndTuplesPath = fileURLToPath(
   new URL("../wards/arraysAndTuples.ward", import.meta.url),

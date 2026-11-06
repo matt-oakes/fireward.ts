@@ -24,7 +24,7 @@ export type GenerateRulesOptions = {
   /**
    * Emit the `rules_version` + `service cloud.firestore` wrapper.
    *
-   * Internal seam for the parity suite: upstream's `RuleGeneratorSpec` mostly
+   * Internal seam for the backwards compatibility suite: upstream's `RuleGeneratorSpec` mostly
    * called `generate False`, which omits the wrapper. Option variables still
    * leave their blank body lines, as upstream did. The public `compile` always
    * wraps (open question 2).

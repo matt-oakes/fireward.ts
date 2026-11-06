@@ -444,4 +444,4 @@ Every difference, including its rationale and affected tests, is in the [deviati
 
 ## Licence and provenance
 
-This reference is adapted from the upstream Fireward readme at commit [`ac14c5fa21596a10a15ede30a7b7fb737a4aee8d`](https://github.com/bijoutrouvaille/fireward/tree/ac14c5fa21596a10a15ede30a7b7fb737a4aee8d), which is MIT licensed, © 2017–2020 Bijou Trouvaille. The full MIT text and the upstream notice are in [LICENSE](../LICENSE). Ported fixtures retain their upstream provenance; see [test/parity/README.md](../test/parity/README.md).
+This reference is adapted from the upstream Fireward readme at commit [`ac14c5fa21596a10a15ede30a7b7fb737a4aee8d`](https://github.com/bijoutrouvaille/fireward/tree/ac14c5fa21596a10a15ede30a7b7fb737a4aee8d), which is MIT licensed, © 2017–2020 Bijou Trouvaille. The full MIT text and the upstream notice are in [LICENSE](../LICENSE). Ported fixtures retain their upstream provenance; see [test/backwards-compatibility/README.md](../test/backwards-compatibility/README.md).

@@ -158,7 +158,7 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Original:** `allow read, write` on a typed path augments the directive with `is______PathType(request.resource.data, …)`, which reads `request.resource` on a read and produces `resource is undefined` at runtime (upstream issue #37). The maintainer's stated plan was to make read+write on one directive a compile error.
 - **Rewrite:** `FW203` fires when a **typed** path's `allow` directive mixes read-ish (`read`, `get`, `list`) with write-ish (`write`, `create`, `update`) operations. `delete` is neither for this check. Untyped `allow read, write` remains valid.
 - **Why:** Fix the bug without breaking the 74 KB corpus, which contains untyped `allow read, write` throughout. The narrowing is deliberate; the message names the actual operations.
-- **Affected tests:** `test/unit/validate.spec.ts`, `test/unit/rules-generator.spec.ts`, `test/e2e/test/smoke.spec.ts` (the vendored fixture still produces four FW203 errors), `test/parity/fixtures/upstream/smoke-test.ward`.
+- **Affected tests:** `test/unit/validate.spec.ts`, `test/unit/rules-generator.spec.ts`, `test/e2e/test/smoke.spec.ts` (the vendored fixture still produces four FW203 errors), `test/backwards-compatibility/fixtures/upstream/smoke-test.ward`.
 
 ### D15 — Unknown type names are errors
 
@@ -179,14 +179,14 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 - **Original:** `_funcVarDef` parses the `let` name as an expression, so `let a.b = …` can be emitted as an invalid rules `let` line.
 - **Rewrite:** `FW208` error; `let` names must be identifiers.
 - **Why:** The original could generate rules that do not parse.
-- **Affected tests:** `test/unit/validate.spec.ts`, `test/parity/rule-parser.spec.ts` (translated AST cases).
+- **Affected tests:** `test/unit/validate.spec.ts`, `test/backwards-compatibility/rule-parser.spec.ts` (translated AST cases).
 
 ### D18 — Numeric model
 
 - **Original:** Float literals are 32-bit Haskell `Float`; integer literals are `Int` rounded through `Float`. Printing uses Haskell `show`. Large integers lose precision silently.
 - **Rewrite:** Float literals are JavaScript doubles (no float32 rounding); integer literals must be safe integers (`FW209` otherwise). Printing uses a deterministic shortest-round-trip formatter that always includes a decimal point or exponent, with Haskell-shaped `e` notation.
 - **Why:** More correct numeric behaviour; the precision change is accepted as minor. The formatter keeps output stable and readable.
-- **Affected tests:** `test/unit/numeric.spec.ts`, `test/unit/validate.spec.ts` (FW209), `test/parity/expr-parser.spec.ts` (round-trip cases), `test/parity/rule-generator.spec.ts`.
+- **Affected tests:** `test/unit/numeric.spec.ts`, `test/unit/validate.spec.ts` (FW209), `test/backwards-compatibility/expr-parser.spec.ts` (round-trip cases), `test/backwards-compatibility/rule-generator.spec.ts`.
 - **Note:** This is the one place where a literal's value can differ from upstream for high-precision input. The [migration guide](./migration.md#numeric-model) calls it out.
 
 ---
@@ -232,8 +232,8 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 ### D20 — Versioning
 
 - **Original:** `fireward` 2.0.19, last published 2021.
-- **Rewrite:** `0.x` during implementation; `1.0.0-beta.1` when the oracle is green; `1.0.0` after a soak. `1.0.0` means semantic parity with 2.0.19, not byte-identical output.
-- **Why:** A new package with a deliberate compatibility promise; pre-1.0 signals the oracle is not yet green.
+- **Rewrite:** `0.x` during implementation; `1.0.0-beta.1` when the backwards compatibility tests are green; `1.0.0` after a soak. `1.0.0` means semantic parity with 2.0.19, not byte-identical output.
+- **Why:** A new package with a deliberate compatibility promise; pre-1.0 signals the backwards compatibility tests are not yet green.
 - **Affected tests:** `test/unit/package.spec.ts` (version and package metadata), `docs/spec.md` §2.4.
 
 ### D21 — Public library API

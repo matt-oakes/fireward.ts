@@ -22,13 +22,13 @@ _Avoid_: typings, typings file
 
 ## Compatibility
 
-**Compat bar**:
+**Backwards compatibility bar**:
 The standard the rewrite's output must meet: semantic compatibility — same input produces functionally equivalent rules and types; cosmetic output differences are allowed.
-_Avoid_: backwards compatibility (fuzzy), byte-identical output
+_Avoid_: compat bar, byte-identical output
 
-**Parity oracle**:
-The original Fireward's test suites, ported, that judge whether the rewrite meets the compat bar: the golden unit tests and the behavioral e2e suite.
-_Avoid_: the test suite (ambiguous — the rewrite will have its own tests too)
+**Backwards compatibility tests**:
+The original Fireward's test suites, ported, that judge whether the rewrite meets the backwards compatibility bar: the golden unit tests and the behavioral e2e suite.
+_Avoid_: parity oracle, the test suite (ambiguous — the rewrite will have its own tests too)
 
 **Deviation policy**:
 The rule for where the rewrite may differ from the original: CLI footguns and known bugs are fixed loudly; generated-output quirks are preserved.

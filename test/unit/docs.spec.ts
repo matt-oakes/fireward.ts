@@ -12,7 +12,7 @@ const DOC_FILES = [
   "docs/migration.md",
   "docs/deviations.md",
   "docs/spec.md",
-  "test/parity/README.md",
+  "test/backwards-compatibility/README.md",
   "test/e2e/README.md",
 ] as const;
 
@@ -147,12 +147,12 @@ describe("documentation set", () => {
     expect(license).toContain("Permission is hereby granted");
   });
 
-  it("parity README records provenance and every upstream suite", () => {
-    const parity = read("test/parity/README.md");
+  it("backwards compatibility README records provenance and every upstream suite", () => {
+    const backwardsCompatibility = read("test/backwards-compatibility/README.md");
 
-    expect(parity).toContain("ac14c5fa21596a10a15ede30a7b7fb737a4aee8d");
-    expect(parity).toContain("MIT");
-    expect(parity).toContain("Bijou Trouvaille");
+    expect(backwardsCompatibility).toContain("ac14c5fa21596a10a15ede30a7b7fb737a4aee8d");
+    expect(backwardsCompatibility).toContain("MIT");
+    expect(backwardsCompatibility).toContain("Bijou Trouvaille");
 
     for (const suite of [
       "ParserSpec",
@@ -166,7 +166,7 @@ describe("documentation set", () => {
       "OptionParserSpec",
       "integration/",
     ]) {
-      expect(parity, `missing ${suite}`).toContain(suite);
+      expect(backwardsCompatibility, `missing ${suite}`).toContain(suite);
     }
   });
 

@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 /**
  * The e2e suite runs under `firebase emulators:exec`, which sets
  * `FIRESTORE_EMULATOR_HOST`. It is deliberately separate from the root
- * `vitest.config.ts`: the unit/parity projects must never start the emulator.
+ * `vitest.config.ts`: the unit/backwards-compatibility projects must never start the emulator.
  */
 export default defineConfig({
   root: fileURLToPath(new URL("../..", import.meta.url)),

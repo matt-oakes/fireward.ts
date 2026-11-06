@@ -6,7 +6,7 @@ import { parse } from "../../src/core/parser/index.js";
 /**
  * Parse a file that is expected to be valid, returning its AST.
  *
- * Parity tests compare the AST without spans: spans are covered by the
+ * Backwards compatibility tests compare the AST without spans: spans are covered by the
  * dedicated span tests, and keeping them out of the expected trees makes the
  * translated upstream assertions readable.
  */

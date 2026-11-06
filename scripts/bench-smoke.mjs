@@ -14,7 +14,7 @@ import { compile, parse } from "../dist/index.mjs";
 const ITERATIONS = 20;
 
 const smokePath = fileURLToPath(
-  new URL("../test/parity/fixtures/upstream/smoke-test.ward", import.meta.url),
+  new URL("../test/backwards-compatibility/fixtures/upstream/smoke-test.ward", import.meta.url),
 );
 const source = readFileSync(smokePath, "utf8");
 const lineCount = source.split("\n").length - (source.endsWith("\n") ? 1 : 0);

@@ -8,6 +8,6 @@ export default defineConfig({
     "docs/research/**",
     // Vendored upstream fixtures are copied byte-for-byte; never reformat them.
     "test/e2e/wards/**",
-    "test/parity/fixtures/**",
+    "test/backwards-compatibility/fixtures/**",
   ],
 });

@@ -19,21 +19,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Mise install
+        uses: jdx/mise-action@v5
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
         with:
           version: 12.15.0
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: pnpm
-          registry-url: https://registry.npmjs.org
-      - name: Set up Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
       - name: Verify the tag matches package.json
         run: |
           tag="${GITHUB_REF_NAME#v}"
@@ -52,12 +43,12 @@ jobs:
         run: pnpm test:types
       - name: Unit tests
         run: pnpm test:unit
-      - name: Parity tests
-        run: pnpm test:parity
+      - name: Backwards compatibility tests
+        run: pnpm test:backwards-compatibility
       - name: Build
         run: pnpm build
       - name: Smoke the CLI with the upstream corpus
-        run: node dist/cli.js -i test/parity/fixtures/upstream/smoke-test.ward > /dev/null
+        run: node dist/cli.js -i test/backwards-compatibility/fixtures/upstream/smoke-test.ward > /dev/null
       - name: Check the package tarball
         run: pnpm pack --dry-run
       - name: Cache Firebase emulators
