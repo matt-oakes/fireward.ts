@@ -112,7 +112,7 @@ source for this one file: each directive is split into `allow read: true;` and
 - `test/e2e/test/smoke.spec.ts` pins both sides: the vendored fixture still
   produces exactly four FW203 errors, and the derived source compiles.
 
-See [D25 in the deviation ledger](../../docs/deviations.md#d25--e2e-adaptation-for-the-arraysandtuples-fixture).
+See [D25 in the deviation list](../../docs/deviations.md#d25--e2e-adaptation-for-the-arraysandtuples-fixture).
 
 ## Smoke corpus
 

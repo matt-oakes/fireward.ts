@@ -13,12 +13,12 @@ The backwards compatibility bar is semantic compatibility, not byte-identical ou
 - **Byte-identical output:** would forbid the precedence-correct AST, the numeric-model fix, and any diagnostic improvement; also brittle against Haskell formatting. Rejected.
 - **Rewrite the tests from scratch:** loses the strongest evidence of compatibility and invites drift. Rejected.
 - **Differential testing against the original binary:** useful as a one-off check, but the Haskell toolchain is dormant and awkward to run in CI; the ported suites are the durable compatibility check. Rejected as the primary strategy.
-- **Semantic compatibility + ported suites + deviation ledger:** chosen.
+- **Semantic compatibility + ported suites + deviation list:** chosen.
 
 ## Consequences
 
 - The ported goldens pin exact output for the quirks we keep; the e2e suite pins behaviour for the semantics we preserve.
 - Skipped tests must be justified by dead code, a different architecture, or a replaced assertion; no skip may hide a behavioural difference.
-- The deviation ledger is part of the spec, not an afterthought; a change without a ledger entry is a bug.
+- The deviation list is part of the spec, not an afterthought; a change without an entry is a bug.
 - The rewrite does not need the Haskell toolchain to prove compatibility, which keeps CI fast and portable.
 - The numeric-model change (D18) is the one place a literal's value can differ from upstream; it is documented and accepted as minor.

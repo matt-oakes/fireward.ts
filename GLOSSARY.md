@@ -34,7 +34,7 @@ _Avoid_: parity oracle, the test suite (ambiguous — the rewrite will have its 
 The rule for where the rewrite may differ from the original: CLI footguns and known bugs are fixed loudly; generated-output quirks are preserved.
 _Avoid_: quirk policy, compat exceptions
 
-**Deviation ledger**:
+**Deviation list**:
 The spec's documented list of every intentional difference between the original and the rewrite.
 _Avoid_: changelog (that's for releases)
 

@@ -2,7 +2,7 @@
 
 **Status:** accepted — implementation may start.
 **Provenance:** synthesized from the wayfinder map [Map: the Fireward.ts rewrite](https://github.com/matt-oakes/fireward.ts/issues/1) and tickets #2–#6, 2026-11-02. The upstream reference is [bijoutrouvaille/fireward](https://github.com/bijoutrouvaille/fireward) at commit `ac14c5fa21596a10a15ede30a7b7fb737a4aee8d` (npm `fireward` 2.0.19).
-**Normative hierarchy:** this spec and [the deviation ledger](./deviations.md) override everything else. The ported golden tests in `test/backwards-compatibility/` pin exact output. Upstream source at the commit above is the fallback for generator behaviour this spec does not spell out. The [upstream analysis](./research/fireward-upstream-analysis.md) is explanatory, not normative; where it disagrees with upstream source or fixtures, the source/fixtures win. ADRs record why; they do not override this spec.
+**Normative hierarchy:** this spec and [the deviation list](./deviations.md) override everything else. The ported golden tests in `test/backwards-compatibility/` pin exact output. Upstream source at the commit above is the fallback for generator behaviour this spec does not spell out. The [upstream analysis](./research/fireward-upstream-analysis.md) is explanatory, not normative; where it disagrees with upstream source or fixtures, the source/fixtures win. ADRs record why; they do not override this spec.
 
 > If implementation discovers a contradiction between this spec and the backwards compatibility tests, stop and reopen the map. Do not silently choose.
 
@@ -31,7 +31,7 @@ A shipped `fireward.ts` 1.0.0 that is a semantic drop-in for `fireward` 2.0.19: 
 
 ### 1.3 Backwards compatibility bar
 
-**Semantic compatibility:** the same input produces functionally equivalent rules and types. Cosmetic output differences are allowed. **Generated-output quirks are preserved** — `is____X` naming, the canonical expression printer, the wrapper, the TS preamble, spacing, blank lines, and the absence of a trailing newline. **CLI footguns are fixed loudly** and every deliberate difference is recorded in [the deviation ledger](./deviations.md).
+**Semantic compatibility:** the same input produces functionally equivalent rules and types. Cosmetic output differences are allowed. **Generated-output quirks are preserved** — `is____X` naming, the canonical expression printer, the wrapper, the TS preamble, spacing, blank lines, and the absence of a trailing newline. **CLI footguns are fixed loudly** and every deliberate difference is recorded in [the deviation list](./deviations.md).
 
 The backwards compatibility tests are the original's test suites, ported: the golden unit tests translated to vitest, the TypeScript e2e suite adopted with refreshed dependencies, and the 74 KB `smoke-test.ward` corpus as a large-file fixture. See §7.
 
@@ -410,7 +410,7 @@ The formatter is a pure function with a fixture table covering `0`, `0.0`, `3.14
 
 ### 4.10 Preserved quirks and not-validated cases
 
-These are intentional, matching upstream. Do not "fix" them without a ledger entry and an ADR.
+These are intentional, matching upstream. Do not "fix" them without a list entry and an ADR.
 
 - `rules_version = '2';` is always emitted. A user-provided `rules_version` is ignored and replaced with `'2'`.
 - A typed path auto-adds `allow write: if is______PathType(...);` only when its body is empty; a non-empty read-only body is left unchanged.
@@ -784,7 +784,7 @@ Rendering rules:
 
 ### 7.1 Backwards compatibility bar
 
-Semantic compatibility: same input, functionally equivalent rules and types. Cosmetic output differences are allowed, but generated-output quirks are preserved by default. The backwards compatibility tests judge equivalence; the deviation ledger records every intentional difference.
+Semantic compatibility: same input, functionally equivalent rules and types. Cosmetic output differences are allowed, but generated-output quirks are preserved by default. The backwards compatibility tests judge equivalence; the deviation list records every intentional difference.
 
 ### 7.2 Deviation policy
 
@@ -819,7 +819,7 @@ Semantic compatibility: same input, functionally equivalent rules and types. Cos
 | `OptionParserSpec`  | 1    | **Skipped.** Placeholder; CLI behaviour is covered by `test/unit/cli-args.spec.ts`.                                                                  |
 | `integration/` e2e  | ~64  | **Adopted** with refreshed deps and a patched harness.                                                                                               |
 
-Every skip is justified by dead code, a different architecture, or a replaced assertion. No skipped test hides a behavioural difference; if it did, it would need a ledger entry.
+Every skip is justified by dead code, a different architecture, or a replaced assertion. No skipped test hides a behavioural difference; if it did, it would need an entry.
 
 ### 7.5 Fixtures and provenance
 
@@ -867,7 +867,7 @@ test/
 - `test/e2e/util/rules.ts` calls the public `compile` API, not a spawned binary. CLI behaviour is covered separately.
 - The generated TS types compile-check the test payloads.
 - Run via `pnpm exec firebase emulators:exec --only firestore "vitest run --config test/e2e/vitest.config.ts"`.
-- Any e2e skip or assertion change needs a ledger entry; the default is to keep the upstream semantics.
+- Any e2e skip or assertion change needs an entry; the default is to keep the upstream semantics.
 - `arraysAndTuples.ward` is compiled from a derived source because FW203 rejects its four typed `allow read, write` directives. The vendored fixture stays byte-for-byte; D25 records the adaptation.
 
 ### 7.8 Smoke corpus
@@ -876,9 +876,9 @@ test/
 
 ---
 
-## 8. Deviation ledger
+## 8. Deviation list
 
-The canonical ledger is [docs/deviations.md](./deviations.md). Summary:
+The canonical list is [docs/deviations.md](./deviations.md). Summary:
 
 | ID  | Area         | Original                                      | Rewrite                                                |
 | --- | ------------ | --------------------------------------------- | ------------------------------------------------------ |
@@ -1014,8 +1014,8 @@ Build in vertical slices. Each slice is test-first: write or port the failing te
 
 - One slice per commit series; each slice ends green.
 - Ported tests land with the implementation they test, not in a separate "test later" commit.
-- No skipped test without a ledger/README entry.
-- No generated-output change without a golden update and a ledger entry if it is a deviation.
+- No skipped test without a list/README entry.
+- No generated-output change without a golden update and an entry if it is a deviation.
 
 ---
 
@@ -1090,7 +1090,7 @@ pnpm bench:smoke
 - `README.md`: what it is, status, install (`npm install -g fireward.ts`, `npx fireward.ts`), quick start, CLI table, links to the language reference, migration guide, deviations, and spec, licence/attribution.
 - `docs/language.md`: the full `.ward` language reference, adapted from upstream's readme with MIT attribution. Covers types, paths, functions, expressions, validations, option vars, comments, the numeric model, and diagnostics. Links to the deviations for differences.
 - `docs/migration.md`: migrating from `fireward` 2.0.19.
-- `docs/deviations.md`: the canonical ledger.
+- `docs/deviations.md`: the canonical list.
 - `docs/spec.md`: this spec.
 - `docs/adr/0001`–`0005`.
 - `test/backwards-compatibility/README.md`, `test/e2e/README.md`: provenance and adaptation notes.

@@ -16,6 +16,7 @@ export default defineConfig({
     // Upstream runs the suite serially against one emulator. Keeping files
     // serial also makes `clearFirestore()` deterministic across projects.
     fileParallelism: false,
+    isolate: false,
     maxWorkers: 1,
     testTimeout: 20_000,
     hookTimeout: 30_000,

@@ -1,8 +1,8 @@
-# Deviation ledger
+# Deviation list
 
-Every intentional difference between original Fireward (`fireward` 2.0.19, upstream commit `ac14c5fa21596a10a15ede30a7b7fb737a4aee8d`) and Fireward.ts is recorded here. The policy is: **CLI footguns and known bugs are fixed loudly; generated-output quirks are preserved.** If a change is not in this ledger, it is not intentional.
+Every intentional difference between original Fireward (`fireward` 2.0.19, upstream commit `ac14c5fa21596a10a15ede30a7b7fb737a4aee8d`) and Fireward.ts is recorded here. The policy is: **CLI footguns and known bugs are fixed loudly; generated-output quirks are preserved.** If a change is not in this list, it is not intentional.
 
-The ledger is normative alongside [the implementation spec](./spec.md). Each entry records the original behaviour, the rewrite's behaviour, why, and the tests or fixtures that pin it. This is the final ledger for the 1.0.0 compatibility promise.
+The list is normative alongside [the implementation spec](./spec.md). Each entry records the original behaviour, the rewrite's behaviour, why, and the tests or fixtures that pin it. This is the final list for the 1.0.0 compatibility promise.
 
 ## Summary
 
@@ -254,7 +254,7 @@ The ledger is normative alongside [the implementation spec](./spec.md). Each ent
 
 ## Preserved on purpose
 
-These are **not** deviations. They are deliberate compatibility choices; do not "fix" them without a ledger entry and an ADR.
+These are **not** deviations. They are deliberate compatibility choices; do not "fix" them without an entry and an ADR.
 
 - `rules_version = '2';` is always emitted; a user-provided `rules_version` is ignored and replaced with `'2'`.
 - A typed path auto-adds `allow write: if is______PathType(...);` only when its body is empty; a non-empty read-only body is left unchanged.

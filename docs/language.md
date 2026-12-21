@@ -2,7 +2,7 @@
 
 A `.ward` file is Firestore security rules augmented with TypeScript-like type declarations. Fireward.ts compiles it to either Firestore rules (`--lang=rules`, the default) or TypeScript declarations (`--lang=typescript`).
 
-The language is frozen at upstream `fireward` 2.0.19. This reference is adapted from the upstream readme, which is MIT licensed, © 2017–2020 Bijou Trouvaille. Deliberate differences from upstream are listed in the [deviation ledger](./deviations.md); the canonical grammar and diagnostics are in the [implementation spec](./spec.md).
+The language is frozen at upstream `fireward` 2.0.19. This reference is adapted from the upstream readme, which is MIT licensed, © 2017–2020 Bijou Trouvaille. Deliberate differences from upstream are listed in the [deviation list](./deviations.md); the canonical grammar and diagnostics are in the [implementation spec](./spec.md).
 
 ## A complete example
 
@@ -440,7 +440,7 @@ The language is source-compatible except for the new errors and warnings:
 - The numeric model uses JavaScript doubles and exact safe integers; high-precision float literals may print differently.
 - The CLI exits non-zero on compile errors and rejects unknown flags, positionals, conflicting input, and unknown languages.
 
-Every difference, including its rationale and affected tests, is in the [deviation ledger](./deviations.md). Quirks that are preserved on purpose — the `is____X` and `is______PathType` names, the wrapper, the TypeScript preamble, spacing, blank lines, and the lack of a trailing newline — are listed there too.
+Every difference, including its rationale and affected tests, is in the [deviation list](./deviations.md). Quirks that are preserved on purpose — the `is____X` and `is______PathType` names, the wrapper, the TypeScript preamble, spacing, blank lines, and the lack of a trailing newline — are listed there too.
 
 ## Licence and provenance
 
