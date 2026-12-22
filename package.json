@@ -21,7 +21,7 @@
     "url": "git+https://github.com/matt-oakes/fireward.ts.git"
   },
   "bin": {
-    "fireward": "./dist/cli.js"
+    "fireward": "dist/cli.js"
   },
   "files": [
     "dist",
