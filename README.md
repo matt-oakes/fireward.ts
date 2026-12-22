@@ -126,4 +126,6 @@ const parsed = parse(source);
 
 ## Licence and attribution
 
-Fireward.ts is MIT licensed, © 2026 Matt Oakes. It is a TypeScript rewrite of Fireward, which is MIT licensed, © 2017–2020 Bijou Trouvaille. The original copyright and licence text are preserved in [LICENSE](LICENSE). Ported fixtures and tests retain their upstream provenance; see [test/backwards-compatibility/README.md](test/backwards-compatibility/README.md).
+Fireward.ts is MIT licensed. It is a TypeScript rewrite of Fireward, which was also MIT licensed, © 2017–2020 Bijou Trouvaille.
+
+The original copyright and licence text are preserved in [LICENSE](LICENSE).
