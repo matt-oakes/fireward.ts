@@ -51,6 +51,7 @@
     "provenance": true
   },
   "scripts": {
+    "prepare": "lefthook install",
     "build": "tsdown",
     "format": "oxfmt",
     "test:types": "tsc",
@@ -67,6 +68,7 @@
     "@types/node": "^24.19.2",
     "firebase": "12.19.0",
     "firebase-tools": "15.34.2",
+    "lefthook": "^2.3.3",
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2005",
