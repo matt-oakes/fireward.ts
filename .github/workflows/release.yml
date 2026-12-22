@@ -69,8 +69,6 @@ jobs:
           fi
       - name: Publish to npm
         run: npm publish --provenance --access public --tag "$NPM_TAG"
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Create the GitHub release
         run: |
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
