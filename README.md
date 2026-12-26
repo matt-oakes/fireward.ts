@@ -19,8 +19,8 @@ match /users/{userId} is User {
 ```
 
 > [!TIP]
-> **Migrating from `fireward`?**
-> This project should be a drop in replacement, however, take a look at the [migration guide](docs/migration.md) for details about moving from `fireward` 2.0.19.
+> **Migrating from `fireward`?**<br/>
+> This project should be a drop in replacement, however, take a look at the [migration guide](docs/migration.md) for details.
 
 ## Install
 
