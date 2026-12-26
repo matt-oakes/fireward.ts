@@ -14,9 +14,9 @@ The upstream Fireward project worked really well, but was no longer being mainta
 
 The project was written in Haskell and distributed through NPM as a compiled binaries. The macOS one specifically was for Intel only and would soon have stopped working when Rosetta 2 support was ended in macOS 28.
 
-This rewrite started as a practical experiment for me as to how to use LLM tools to work on a project. The initial translation of the code was done using that, with human cleanup and testing afterwards.
+The original project was also fairly slow to compile larger files. On my M4 Pro MacBook Pro, the 1,8000 line 75KB `smoke-test.ward` example file is 26 times quicker to compile to rules with the TypeScript rewrite (881ms vs 33.86ms) and 6.95x quicker to compile to TypeScript types (226.66ms vs 32.63ms). See the benchmarking tool in `bench/` to try for yourself.
 
-The goal was to move the original project into TypeScript as a more familiar and maintainable project going forwards.
+This rewrite started as a practical experiment for me as to how to use LLM tools to work on a project. The initial translation of the code was done using that, with human cleanup and testing from an experienced developer afterwards.
 
 ## Install
 

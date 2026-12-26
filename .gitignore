@@ -51,6 +51,9 @@ node_modules/
 # Firebase cache directory
 .firebase/
 
+# Benchmark cache (downloaded upstream binaries)
+bench/.cache/
+
 # Stores Visual Studio Code versions used for testing Visual Studio Code extensions
 .vscode-test
 
